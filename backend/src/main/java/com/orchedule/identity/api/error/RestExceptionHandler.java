@@ -10,6 +10,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.OffsetDateTime;
 import java.util.stream.Collectors;
 
+/**
+ * Errores específicos del contrato de identidad.
+ * Los errores de Spring MVC y los inesperados se delegan al advice global;
+ * no se capturan aquí con Exception para no convertir errores 4xx en 500.
+ */
 @RestControllerAdvice(assignableTypes = com.orchedule.identity.api.AuthController.class)
 public class RestExceptionHandler {
 
@@ -31,15 +36,6 @@ public class RestExceptionHandler {
         return ResponseEntity.badRequest().body(new ApiError(
                 "VALIDATION_ERROR",
                 message,
-                OffsetDateTime.now()
-        ));
-    }
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> handleUnexpected(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiError(
-                "INTERNAL_ERROR",
-                "Unexpected error",
                 OffsetDateTime.now()
         ));
     }

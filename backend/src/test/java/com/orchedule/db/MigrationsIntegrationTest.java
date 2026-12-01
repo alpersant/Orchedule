@@ -25,7 +25,7 @@ class MigrationsIntegrationTest extends AbstractPostgresIntegrationTest {
                 "SELECT count(*) FROM flyway_schema_history WHERE success = true", Map.of(), Integer.class);
 
         assertThat(failed).isZero();
-        assertThat(applied).isNotNull().isGreaterThanOrEqualTo(9);
+        assertThat(applied).isNotNull().isGreaterThanOrEqualTo(10);
     }
 
     @Test
@@ -37,6 +37,18 @@ class MigrationsIntegrationTest extends AbstractPostgresIntegrationTest {
                 "season", "team", "field", "match_game", "fixture_plan", "fixture_round",
                 "fixture_game", "fixture_game_issue", "fixture_audit", "fixture_team_rule",
                 "fixture_game_alternative");
+    }
+
+    @Test
+    void theEventPublicationTableHasTheColumnsSpringModulithExpects() {
+        List<String> columns = db.getJdbcTemplate().queryForList("""
+                SELECT column_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'event_publication'
+                """, String.class);
+
+        assertThat(columns).contains(
+                "id", "listener_id", "event_type", "serialized_event", "publication_date",
+                "completion_date", "status", "completion_attempts", "last_resubmission_date");
     }
 
     @Test
