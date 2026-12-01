@@ -66,9 +66,25 @@ public final class PostgresTestSupport {
         return transactions;
     }
 
-    /** Vacía los datos de negocio conservando el esquema y el historial de Flyway. */
+    /** URL JDBC del contenedor, para contextos de Spring que necesitan su propio DataSource. */
+    public static synchronized String jdbcUrl() {
+        ensureStarted();
+        return container.getJdbcUrl();
+    }
+
+    public static synchronized String username() {
+        ensureStarted();
+        return container.getUsername();
+    }
+
+    public static synchronized String password() {
+        ensureStarted();
+        return container.getPassword();
+    }
+
+    /** Vacía los datos de negocio y de usuarios conservando el esquema y el historial de Flyway. */
     public static void resetData() {
         jdbc.getJdbcTemplate().execute(
-                "TRUNCATE TABLE availability_rule, competition, season, team, venue CASCADE");
+                "TRUNCATE TABLE availability_rule, competition, season, team, venue, app_user CASCADE");
     }
 }
