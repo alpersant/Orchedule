@@ -1,6 +1,7 @@
 import '../../../core/widgets/pagination_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../domain/team.dart';
 import 'team_form_page.dart';
@@ -161,6 +162,12 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
               tooltip: 'Eliminar seleccionados',
               onPressed: _deleteSelected,
               icon: const Icon(Icons.delete_outline),
+            ),
+          if (!selectionMode)
+            IconButton(
+              tooltip: 'Importar equipos desde CSV',
+              onPressed: () => context.go('/import?kind=teams'),
+              icon: const Icon(Icons.upload_file_outlined),
             ),
           IconButton(
             tooltip: 'Actualizar',
