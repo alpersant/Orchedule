@@ -7,6 +7,8 @@ import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/competitions/presentation/pages/competitions_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
+import '../../features/data_import/domain/import_kind.dart';
+import '../../features/data_import/presentation/import_page.dart';
 import '../../features/field_weekly_availability/presentation/pages/field_weekly_availability_page.dart';
 import '../../features/schedule_readiness/presentation/pages/round_readiness_page.dart';
 import '../../features/schedules/presentation/schedules_page.dart';
@@ -93,6 +95,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/audit',
         name: 'audit',
             builder: (context, state) => const AuditPage(),
+          ),
+
+          GoRoute(
+            path: '/import',
+            name: 'data-import',
+            builder: (context, state) => ImportPage(
+              initialKind: ImportKind.fromSlug(state.uri.queryParameters['kind']),
+            ),
           ),
         ],
       ),
