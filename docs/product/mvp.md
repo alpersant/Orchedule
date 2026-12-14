@@ -31,12 +31,13 @@ Manual scheduling is slow, hard to balance, and often perceived as unfair. The M
 - Show a calendar view of the schedule.
 - Allow manual edits to generated assignments.
 - Use templates to speed up setup.
+- Import teams, fields, and team preferences from CSV files, with a preview before saving.
 
 ### Out of scope for now
 - Multi-organization management.
 - Advanced analytics dashboards.
 - AI-assisted recommendations.
-- Import/export integrations.
+- Schedule export and other integrations (CSV import of setup data is already available).
 - Public sharing links.
 - Complex role and permission management.
 - Full template marketplace.

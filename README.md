@@ -1,6 +1,6 @@
 # Orchedule
 
-[![Status](https://img.shields.io/badge/status-ideation-blue)](https://github.com/)
+[![Status](https://img.shields.io/badge/status-in%20development-blue)](https://github.com/alpersant/Orchedule)
 [![License](https://img.shields.io/badge/license-TBD-lightgrey)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-web%20%7C%20iOS%20%7C%20Android-brightgreen)](https://flutter.dev)
 
@@ -10,24 +10,16 @@ The product balances team preferences, weekly availability changes, equitable ro
 
 ## Table of Contents
 
-- [Overview](#overview)
 - [Problem Statement](#problem-statement)
-- [Product Vision](#product-vision)
-- [Core Principles](#core-principles)
-- [Planned Features](#planned-features)
-- [Target Users](#target-users)
+- [Features](#features)
+- [Current Status](#current-status)
 - [Technology Stack](#technology-stack)
 - [Repository Structure](#repository-structure)
-- [Current Status](#current-status)
+- [Local Configuration](#local-configuration)
+- [Testing](#testing)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
-
-## Overview
-
-Orchedule is designed to solve one of the most common and difficult operational problems in sports competitions: assigning match schedules under limited resources while keeping the result fair and understandable.
-
-The application is being built as a cross-platform product with a strong focus on usability, scalability, and clear documentation from day one.
 
 ## Problem Statement
 
@@ -38,75 +30,90 @@ Sports organizers often need to schedule matches with:
 - Multiple teams with different preferences.
 - A need for fair rotation across the season.
 
-Manual scheduling is slow, hard to balance, and often perceived as unfair. Orchedule aims to automate that process with an optimization-oriented approach.
+Manual scheduling is slow, hard to balance, and often perceived as unfair. Orchedule automates that process with an optimization-oriented approach and explains each decision.
 
-## Product Vision
+Core principles: fairness over arbitrary assignment, optimization over manual effort, simplicity for first-time users, and flexibility for advanced users.
 
-The vision of Orchedule is to provide a scheduling tool that can be used by both non-technical users and advanced organizers.
+## Features
 
-The application should:
-- Generate schedules from team preferences.
-- Rotate time slots fairly across teams.
-- Adapt to scarce field and hour availability.
-- Present results in a clear and usable interface.
-- Work on web, iOS, and Android from a single codebase.
-
-## Core Principles
-
-- Fairness over arbitrary assignment.
-- Optimization over manual effort.
-- Simplicity for first-time users.
-- Flexibility for advanced users.
-- Strong product documentation.
-- Clean architecture from the beginning.
-
-## Planned Features
-
-- Competition scheduling by teams, fields, and time slots.
-- Preference-based assignment.
-- Fair rotation across time slots.
-- Field and availability constraints.
-- Calendar visualization.
-- Data editing and management.
-- Schedule metrics and validation.
+- Management of teams, venues, fields, competitions, and seasons.
+- Day and hour preferences per team and competition.
+- Weekly field availability.
+- Schedule planning with rounds and matches.
+- Round readiness check, to verify that a round can be scheduled.
 - Audit view for rule and fairness checks.
-- Multiplatform user interface.
-- Reusable templates for fast setup.
+- Authentication and role-based access control (administrator, organizer, and user).
+- CSV data import with a preview step (see below).
 
-## Target Users
+### CSV import
 
-Orchedule is intended for:
-- Sports competition organizers.
-- League coordinators.
-- Club administrators.
-- Users with no technical background.
-- Advanced users needing detailed control.
+Three imports share the same flow: template, preview without writing anything, explicit confirmation, and an atomic (all-or-nothing) write.
+
+| Data | Target | Format |
+|---|---|---|
+| Teams | Global | Column `name` |
+| Fields | One active venue | Column `name` |
+| Preferences | One open competition | `team`, `restriction_type`, `excluded_day`, `excluded_hour`, `days_first`, `days_second`, `hours_first`, `hours_second` |
+
+Common rules: UTF-8, 128 KiB maximum, duplicate detection, rejection of control characters and of cells starting with `=`, `+`, `-` or `@` (formula injection), and a check that the confirmed file is the one that was previewed. Existing preferences are only replaced when explicitly requested.
+
+Sample templates are in `templates/import/` and the detail of each format is in `docs/imports/`. In the app, the import screen is at the `/import` route (also reachable from the teams screen).
+
+## Current Status
+
+The project is under active development. Product definition and architecture are complete, and implementation advances in phases.
+
+| Area | Status |
+|---|---|
+| Product definition and business rules | Done |
+| Domain model and API contracts | Done |
+| Modular backend (Spring Modulith) with module verification | Working |
+| Application startup, security, and CI | Done |
+| Templates and CSV import (teams, fields, preferences) with Flutter UI | Done |
+| Schedules, rounds, availability, and audit | Implemented; evolving |
+| Schedule export | Pending |
 
 ## Technology Stack
 
 ### Frontend
-- Flutter.
+- Flutter (web, iOS, and Android from a single codebase).
+- Riverpod for state management, go_router for navigation, and Dio for networking.
 
 ### Backend
-- Java 17/21.
-- Spring Boot.
-- Hibernate 6.
-
-### Architecture
-- Modular monolith.
-- Hexagonal / clean architecture approach.
+- Java 17/21, Spring Boot, and Hibernate 6.
+- REST API consumed by the Flutter client.
+- Modular monolith with the modules `availability`, `competition`, `field`, `identity`, `match`, `scheduling`, `season`, `team`, and `venue`. A modularity test prevents forbidden dependencies between them.
+- Hexagonal approach: domain, application, API, and infrastructure are separated inside each module.
 
 ### Data Layer
-- To be defined.
+- PostgreSQL with versioned migrations.
+- Integration tests run against a real database in a container.
 
 ### Deployment
-- To be defined.
+- Docker image for the backend and `docker-compose.yml` for the local environment. Production deployment is still to be defined.
+
+## Repository Structure
+
+```text
+.
+├── backend/        API, domain, and persistence
+├── frontend/       Flutter client
+├── docs/
+│   ├── product/    Product, MVP, rules, and flows
+│   ├── ux/         User experience design
+│   ├── domain/     Domain model
+│   ├── architecture/
+│   └── imports/    CSV import formats
+├── templates/
+│   └── import/     Sample CSV templates
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
 
 ## Local Configuration
 
-This project does not store secrets in the repository.
-
-Before running the backend, define the required environment variables locally.
+This project does not store secrets in the repository. Before running the backend, define the required environment variables locally.
 
 ### Required environment variables
 
@@ -124,91 +131,70 @@ export SERVER_PORT=8080
 export LOG_SQL_LEVEL=info
 ```
 
-### Example files
+The repository includes `.env.example` as an example only; it must not contain real credentials.
 
-The repository includes:
-- `.env.example`
-- `src/main/resources/application-local.yml.example`
+Do not commit `.env`, local `application-local.yml` files, database passwords, private keys, or tokens or secrets of any kind. If any secret is committed by mistake, rotate it immediately and remove it from Git history.
 
-These files are examples only and must not contain real credentials.
+### Running the client
 
-### Security note
+The Flutter app uses `http://localhost:8080/api` by default; override it with `--dart-define=API_BASE_URL=...`.
 
-Do not commit:
-- `.env`
-- local `application-local.yml`
-- database passwords
-- private keys
-- tokens or secrets of any kind
-
-If any secret is committed by mistake, rotate it immediately and remove it from Git history.
-
-## Repository Structure
-
-```text
-.
-├── backend/
-├── frontend/
-├── docs/
-│   ├── product/
-│   ├── ux/
-│   ├── domain/
-│   └── architecture/
-├── assets/
-├── README.md
-└── LICENSE
+```bash
+cd frontend
+flutter pub get
+flutter run -d chrome
 ```
 
-## Current Status
+## Testing
 
-This repository is currently in the product ideation and documentation phase.
+Backend (integration tests require Docker):
 
-The current work is focused on:
-1. Defining the product clearly.
-2. Writing the MVP scope.
-3. Documenting business rules.
-4. Designing the domain model.
-5. Preparing the architecture for implementation.
+```bash
+cd backend
+mvn test -Dorchedule.it.requireDocker=true
+```
+
+Frontend:
+
+```bash
+cd frontend
+flutter analyze
+flutter test
+```
 
 ## Roadmap
 
-### Phase 1: Product Definition
-- [x] Define project name.
-- [x] Define the main scheduling problem.
-- [x] Draft the initial README.
-- [x] Consolidate product documents.
-- [x] Define MVP scope in final form.
-- [x] Define business rules in final form.
+### Phase 1: Product Definition (done)
+- [x] Project name and main scheduling problem.
+- [x] MVP scope and business rules in final form.
 
-### Phase 2: Architecture
-- [x] Design domain model.
-- [x] Define API contracts.
-- [x] Prepare backend structure.
-- [x] Prepare frontend structure.
+### Phase 2: Architecture (done)
+- [x] Domain model and API contracts.
+- [x] Backend and frontend structure.
 
-### Phase 3: Implementation
-- [ ] Build scheduling engine.
-- [ ] Build schedule management screens.
-- [ ] Add calendar views.
-- [ ] Add edit and validation flows.
-- [ ] Add metrics and audit views.
+### Phase 3: Implementation (evolving)
+- [x] Management of teams, venues, fields, competitions, and seasons.
+- [x] Preferences and weekly availability.
+- [x] Schedule planning and round readiness.
+- [x] Rule and fairness audit.
+- [ ] Ongoing review of the scheduling engine and calendar visualization.
 
 ### Phase 4: Evolution
-- [ ] Advanced analytics.
-- [ ] Template-based competitions.
-- [ ] Import and export.
+- [x] Templates and CSV import (teams, fields, and preferences).
+- [ ] Schedule export.
 - [ ] Rule configurators.
+- [ ] Advanced analytics.
 - [ ] Multi-organization support.
 
 ## Contributing
 
-Contributions will be welcome once the initial product structure is established.
-
-If you plan to contribute, please keep the following in mind:
+Contributions will be welcome once the initial product structure is established. If you plan to contribute, please keep the following in mind:
 - Follow the established architecture.
-- Keep code and documentation in English.
+- Write code comments and Javadoc in English.
+- Keep text shown to end users (errors, notifications, labels) in Spanish.
 - Prefer small, focused changes.
 - Update documentation when behavior changes.
+- Use Conventional Commits for commit messages (`feat`, `fix`, `test`, `docs`...).
 
 ## License
 
@@ -218,4 +204,4 @@ License to be defined.
 
 ## Project Notes
 
-Orchedule is being built with a product-first mindset. The repository will evolve from ideation to implementation in a controlled way, keeping business rules, UX decisions, and technical architecture aligned.
+Orchedule is being built with a product-first mindset. Business rules, UX decisions, and technical architecture evolve aligned with each other.
