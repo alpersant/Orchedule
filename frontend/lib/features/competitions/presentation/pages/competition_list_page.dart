@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_list_body.dart';
+import '../../../../core/widgets/app_list_card.dart';
+import '../../../../core/widgets/app_pager.dart';
+import '../../../../core/widgets/app_search_field.dart';
+import '../../../../core/widgets/app_status_chip.dart';
 import '../../domain/entities/competition.dart';
 import '../controllers/competition_list_controller.dart';
 import '../widgets/competition_action_dialogs.dart';
@@ -19,14 +25,12 @@ class CompetitionListPage extends StatefulWidget {
 }
 
 class _CompetitionListPageState extends State<CompetitionListPage> {
-  late final TextEditingController _searchController;
+  String _searchText = '';
   bool _showHelp = true;
 
   @override
   void initState() {
     super.initState();
-
-    _searchController = TextEditingController();
 
     widget.controller.addListener(_onControllerChanged);
     widget.controller.load();
@@ -35,8 +39,6 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
-    _searchController.dispose();
-
     super.dispose();
   }
 
@@ -105,19 +107,12 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
     );
   }
 
-  Future<void> _search() async {
-    await widget.controller.load(
-      page: 0,
-      search: _searchController.text.trim(),
-    );
-  }
-
-  Future<void> _clearSearch() async {
-    _searchController.clear();
+  Future<void> _applySearch(String text) async {
+    setState(() => _searchText = text);
 
     await widget.controller.load(
       page: 0,
-      search: '',
+      search: text,
     );
   }
 
@@ -446,6 +441,12 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
             ),
           ],
         ),
+      bottomNavigationBar: AppPager(
+        page: controller.page,
+        totalPages: controller.totalPages,
+        loading: controller.isLoading,
+        onPage: (page) => controller.load(page: page),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: controller.isSaving ? null : _createCompetition,
         icon: const Icon(Icons.add),
@@ -455,156 +456,76 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
         children: [
           if (_showHelp)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: _CompetitionHelpCard(
-                onClose: () => setState(() => _showHelp = false),
-                onOpenSeasons: () => context.go('/seasons'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: _CompetitionHelpCard(
+                    onClose: () => setState(() => _showHelp = false),
+                    onOpenSeasons: () => context.go('/seasons'),
+                  ),
+                ),
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) {
-                _search();
-              },
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Buscar competición',
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  tooltip: 'Limpiar búsqueda',
-                  onPressed: _searchController.text.isEmpty
-                      ? null
-                      : _clearSearch,
-                  icon: const Icon(Icons.clear),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: AppSearchField(
+                  label: 'Buscar competición',
+                  text: _searchText,
+                  onSearch: _applySearch,
                 ),
               ),
             ),
           ),
-          if (controller.isLoading)
-            const Expanded(
-              child: Center(
-                child: CircularProgressIndicator(),
-              ),
-            )
-          else if (controller.errorMessage != null)
-            Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        controller.errorMessage!,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: controller.load,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Reintentar'),
-                      ),
-                    ],
+          Expanded(
+            child: AppListBody<Competition>(
+              items: controller.items,
+              loading: controller.isLoading,
+              error: controller.errorMessage,
+              search: _searchText,
+              onRetry: controller.load,
+              onRefresh: controller.load,
+              onClearSearch: () => _applySearch(''),
+              accent: AppAccent.violet,
+              emptyIcon: Icons.emoji_events_outlined,
+              emptyTitle: 'Aún no hay competiciones',
+              emptyMessage: 'Una competición es tu liga o torneo. Crea la primera '
+                  'para empezar y después añade sus temporadas.',
+              emptyActionLabel: 'Crear competición',
+              onEmptyAction: controller.isSaving ? null : _createCompetition,
+              itemBuilder: (context, competition) {
+                return _CompetitionListItem(
+                  competition: competition,
+                  isSelected: controller.selectedIds.contains(competition.id),
+                  enabled: !controller.isSaving && !controller.isLoading,
+                  onToggleSelection: () {
+                    controller.toggleSelection(competition.id);
+                  },
+                  onEdit: () => _editCompetition(competition),
+                  onDuplicate: () => _duplicateCompetition(competition),
+                  onDelete: () => _deleteCompetition(competition),
+                  onActivate: () => _changeCompetitionStatus(
+                    competition,
+                    activate: true,
                   ),
-                ),
-              ),
-            )
-          else if (controller.items.isEmpty)
-              const Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'No hay competiciones todavía.\n'
-                          'Crea la primera para empezar.',
-                      textAlign: TextAlign.center,
-                    ),
+                  onClose: () => _changeCompetitionStatus(
+                    competition,
+                    activate: false,
                   ),
-                ),
-              )
-            else
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: controller.load,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: controller.items.length,
-                    separatorBuilder: (_, __) {
-                      return const SizedBox(height: 10);
-                    },
-                    itemBuilder: (context, index) {
-                      final competition = controller.items[index];
-
-                      return _CompetitionListItem(
-                        competition: competition,
-                        isSelected: controller.selectedIds.contains(competition.id),
-                        enabled: !controller.isSaving && !controller.isLoading,
-                        onToggleSelection: () {
-                          controller.toggleSelection(competition.id);
-                        },
-                        onEdit: () => _editCompetition(competition),
-                        onDuplicate: () => _duplicateCompetition(competition),
-                        onDelete: () => _deleteCompetition(competition),
-                        onActivate: () => _changeCompetitionStatus(
-                          competition,
-                          activate: true,
-                        ),
-                        onClose: () => _changeCompetitionStatus(
-                          competition,
-                          activate: false,
-                        ),
-                        onSeasons: () => _openSeasons(competition),
-                        onNewSeason: () => _openSeasons(
-                          competition,
-                          create: true,
-                        ),
-                      );
-                    },
+                  onSeasons: () => _openSeasons(competition),
+                  onNewSeason: () => _openSeasons(
+                    competition,
+                    create: true,
                   ),
-                ),
-              ),
-          if (!controller.isLoading && controller.totalPages > 1)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: controller.hasPreviousPage
-                          ? () {
-                        controller.load(
-                          page: controller.page - 1,
-                        );
-                      }
-                          : null,
-                      child: const Text('Anterior'),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        'Página ${controller.page + 1} '
-                            'de ${controller.totalPages}',
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: controller.hasNextPage
-                          ? () {
-                        controller.load(
-                          page: controller.page + 1,
-                        );
-                      }
-                          : null,
-                      child: const Text('Siguiente'),
-                    ),
-                  ],
-                ),
-              ),
+                );
+              },
             ),
+          ),
         ],
       ),
     );
@@ -707,145 +628,152 @@ class _CompetitionListItem extends StatelessWidget {
     final canCreateSeason = competition.status == CompetitionStatus.draft ||
         competition.status == CompetitionStatus.active;
 
-    return Card(
-      child: ListTile(
-        leading: Checkbox(
-          value: isSelected,
-          onChanged: enabled ? (_) => onToggleSelection() : null,
+    final (statusLabel, statusIcon, statusTone) = switch (competition.status) {
+      CompetitionStatus.draft => ('Borrador', Icons.edit_note, AppTone.info),
+      CompetitionStatus.active => ('Activa', Icons.check_circle_outline, AppTone.success),
+      CompetitionStatus.closed => ('Cerrada', Icons.lock_outline, AppTone.neutral),
+      CompetitionStatus.archived => ('Archivada', Icons.inventory_2_outlined, AppTone.neutral),
+    };
+
+    return AppListCard(
+      accent: AppAccent.violet,
+      icon: Icons.emoji_events,
+      title: competition.name,
+      subtitle: competition.description.isEmpty ? null : competition.description,
+      chips: [
+        AppStatusChip(label: statusLabel, icon: statusIcon, tone: statusTone),
+        AppStatusChip(
+          label: '${competition.defaultDays.length} día(s)',
+          icon: Icons.calendar_today_outlined,
         ),
-        title: Text(competition.name),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            '${_statusLabel(competition.status)} · '
-                '${competition.defaultDays.length} día(s) · '
-                '${competition.defaultHours.length} hora(s) · '
-                '${competition.defaultFieldCount} campo(s)',
+        AppStatusChip(
+          label: '${competition.defaultHours.length} hora(s)',
+          icon: Icons.schedule,
+        ),
+        AppStatusChip(
+          label: '${competition.defaultFieldCount} campo(s)',
+          icon: Icons.sports_soccer,
+        ),
+      ],
+      selected: isSelected,
+      onSelectionChanged: (_) {
+        if (enabled) {
+          onToggleSelection();
+        }
+      },
+      onTap: enabled ? onEdit : null,
+      trailing: PopupMenuButton<String>(
+        enabled: enabled,
+        tooltip: 'Acciones de la competición',
+        icon: const Icon(Icons.more_vert),
+        onSelected: (action) {
+          switch (action) {
+            case 'edit':
+              onEdit();
+              break;
+            case 'seasons':
+              onSeasons();
+              break;
+            case 'new-season':
+              onNewSeason();
+              break;
+            case 'duplicate':
+              onDuplicate();
+              break;
+            case 'activate':
+              onActivate();
+              break;
+            case 'close':
+              onClose();
+              break;
+            case 'delete':
+              onDelete();
+              break;
+          }
+        },
+        itemBuilder: (_) => [
+          const PopupMenuItem<String>(
+            value: 'edit',
+            child: Row(
+              children: [
+                Icon(Icons.edit_outlined),
+                SizedBox(width: 8),
+                Text('Editar'),
+              ],
+            ),
           ),
-        ),
-        onTap: enabled ? onEdit : null,
-        trailing: PopupMenuButton<String>(
-          enabled: enabled,
-          tooltip: 'Acciones de la competición',
-          icon: const Icon(Icons.more_vert),
-          onSelected: (action) {
-            switch (action) {
-              case 'edit':
-                onEdit();
-                break;
-              case 'seasons':
-                onSeasons();
-                break;
-              case 'new-season':
-                onNewSeason();
-                break;
-              case 'duplicate':
-                onDuplicate();
-                break;
-              case 'activate':
-                onActivate();
-                break;
-              case 'close':
-                onClose();
-                break;
-              case 'delete':
-                onDelete();
-                break;
-            }
-          },
-          itemBuilder: (_) => [
+          const PopupMenuItem<String>(
+            value: 'seasons',
+            child: Row(
+              children: [
+                Icon(Icons.event_note_outlined),
+                SizedBox(width: 8),
+                Text('Ver temporadas'),
+              ],
+            ),
+          ),
+          if (canCreateSeason)
             const PopupMenuItem<String>(
-              value: 'edit',
+              value: 'new-season',
               child: Row(
                 children: [
-                  Icon(Icons.edit_outlined),
+                  Icon(Icons.add_circle_outline),
                   SizedBox(width: 8),
-                  Text('Editar'),
+                  Text('Nueva temporada'),
                 ],
               ),
             ),
+          const PopupMenuItem<String>(
+            value: 'duplicate',
+            child: Row(
+              children: [
+                Icon(Icons.copy_outlined),
+                SizedBox(width: 8),
+                Text('Duplicar'),
+              ],
+            ),
+          ),
+          if (competition.status == CompetitionStatus.draft)
             const PopupMenuItem<String>(
-              value: 'seasons',
+              value: 'activate',
               child: Row(
                 children: [
-                  Icon(Icons.event_note_outlined),
+                  Icon(Icons.play_circle_outline),
                   SizedBox(width: 8),
-                  Text('Ver temporadas'),
+                  Text('Activar'),
                 ],
               ),
             ),
-            if (canCreateSeason)
-              const PopupMenuItem<String>(
-                value: 'new-season',
-                child: Row(
-                  children: [
-                    Icon(Icons.add_circle_outline),
-                    SizedBox(width: 8),
-                    Text('Nueva temporada'),
-                  ],
-                ),
-              ),
+          if (competition.status == CompetitionStatus.active)
             const PopupMenuItem<String>(
-              value: 'duplicate',
+              value: 'close',
               child: Row(
                 children: [
-                  Icon(Icons.copy_outlined),
+                  Icon(Icons.lock_outline),
                   SizedBox(width: 8),
-                  Text('Duplicar'),
+                  Text('Cerrar'),
                 ],
               ),
             ),
-            if (competition.status == CompetitionStatus.draft)
-              const PopupMenuItem<String>(
-                value: 'activate',
-                child: Row(
-                  children: [
-                    Icon(Icons.play_circle_outline),
-                    SizedBox(width: 8),
-                    Text('Activar'),
-                  ],
+          const PopupMenuDivider(),
+          PopupMenuItem<String>(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(
+                  Icons.delete_outline,
+                  color: colors.error,
                 ),
-              ),
-            if (competition.status == CompetitionStatus.active)
-              const PopupMenuItem<String>(
-                value: 'close',
-                child: Row(
-                  children: [
-                    Icon(Icons.lock_outline),
-                    SizedBox(width: 8),
-                    Text('Cerrar'),
-                  ],
+                const SizedBox(width: 8),
+                Text(
+                  'Eliminar',
+                  style: TextStyle(color: colors.error),
                 ),
-              ),
-            const PopupMenuDivider(),
-            PopupMenuItem<String>(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.delete_outline,
-                    color: colors.error,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Eliminar',
-                    style: TextStyle(color: colors.error),
-                  ),
-                ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
-  }
-
-  String _statusLabel(CompetitionStatus status) {
-    return switch (status) {
-      CompetitionStatus.draft => 'Borrador',
-      CompetitionStatus.active => 'Activa',
-      CompetitionStatus.closed => 'Cerrada',
-      CompetitionStatus.archived => 'Archivada',
-    };
   }
 }

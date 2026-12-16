@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// Friendly empty or error state: a coloured icon, a short title, an explanation, and one clear action.
+/// Friendly empty or error state: a coloured icon, a short title, an explanation, and clear actions.
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     required this.icon,
@@ -10,6 +10,8 @@ class AppEmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.secondaryLabel,
+    this.onSecondary,
     this.accent = AppAccent.violet,
     super.key,
   });
@@ -19,6 +21,8 @@ class AppEmptyState extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
   final AppAccent accent;
 
   @override
@@ -26,7 +30,7 @@ class AppEmptyState extends StatelessWidget {
     final pair = AppColors.of(context).accent(accent);
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -60,6 +64,10 @@ class AppEmptyState extends StatelessWidget {
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 20),
                 FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+              ],
+              if (secondaryLabel != null && onSecondary != null) ...[
+                const SizedBox(height: 8),
+                TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
               ],
             ],
           ),

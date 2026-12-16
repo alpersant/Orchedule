@@ -1,8 +1,13 @@
-import '../../../core/widgets/pagination_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_list_body.dart';
+import '../../../core/widgets/app_list_card.dart';
+import '../../../core/widgets/app_pager.dart';
+import '../../../core/widgets/app_search_field.dart';
+import '../../../core/widgets/app_status_chip.dart';
 import '../domain/team.dart';
 import 'team_form_page.dart';
 import 'teams_controller.dart';
@@ -136,14 +141,19 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
     );
   }
 
-  void _toggleSelection(String teamId) {
+  void _setSelected(String teamId, bool selected) {
     setState(() {
-      if (_selectedIds.contains(teamId)) {
-        _selectedIds.remove(teamId);
-      } else {
+      if (selected) {
         _selectedIds.add(teamId);
+      } else {
+        _selectedIds.remove(teamId);
       }
     });
+  }
+
+  void _search(String text) {
+    setState(() => _selectedIds.clear());
+    ref.read(teamsProvider.notifier).load(page: 0, search: text);
   }
 
   @override
@@ -156,6 +166,13 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
         title: selectionMode
             ? Text('${_selectedIds.length} seleccionados')
             : const Text('Equipos'),
+        leading: selectionMode
+            ? IconButton(
+                tooltip: 'Cancelar selección',
+                onPressed: () => setState(_selectedIds.clear),
+                icon: const Icon(Icons.close),
+              )
+            : null,
         actions: [
           if (selectionMode)
             IconButton(
@@ -180,161 +197,151 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
           ),
         ],
       ),
-      bottomNavigationBar: PaginationBar(page: state.page, totalPages: state.totalPages,
-        totalElements: state.totalElements, loading: state.loading,
-        onPage: (page) { setState(() => _selectedIds.clear()); ref.read(teamsProvider.notifier).load(page: page); },
-        onSearch: (search) { setState(() => _selectedIds.clear()); ref.read(teamsProvider.notifier).load(page: 0, search: search); }),
+      bottomNavigationBar: AppPager(
+        page: state.page,
+        totalPages: state.totalPages,
+        totalElements: state.totalElements,
+        loading: state.loading,
+        onPage: (page) {
+          setState(() => _selectedIds.clear());
+          ref.read(teamsProvider.notifier).load(page: page);
+        },
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
         label: const Text('Nuevo equipo'),
       ),
-      body: _buildBody(state),
-    );
-  }
-
-  Widget _buildBody(TeamsState state) {
-    if (state.loading && state.items.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
-    }
-
-    if (state.error != null && state.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(state.error!),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () {
-                ref.read(teamsProvider.notifier).load();
-              },
-              child: const Text('Reintentar'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (state.items.isEmpty) {
-      return const Center(
-        child: Text('Todavía no hay equipos creados.'),
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: state.items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final team = state.items[index];
-        final selected = _selectedIds.contains(team.id);
-        final selectionMode = _selectedIds.isNotEmpty;
-
-        return Card(
-          child: ListTile(
-            onLongPress: () {
-              _toggleSelection(team.id);
-            },
-            onTap: selectionMode
-                ? () {
-              _toggleSelection(team.id);
-            }
-                : null,
-            leading: selectionMode
-                ? Checkbox(
-              value: selected,
-              onChanged: (_) {
-                _toggleSelection(team.id);
-              },
-            )
-                : CircleAvatar(
-              child: Icon(
-                team.active
-                    ? Icons.groups_outlined
-                    : Icons.pause_circle_outline,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: AppSearchField(
+                  label: 'Buscar equipo',
+                  text: state.search,
+                  onSearch: _search,
+                ),
               ),
             ),
-            title: Text(team.name),
-            subtitle: Text(
-              team.active ? 'Activo' : 'Inactivo',
-            ),
-            trailing: PopupMenuButton<String>(
-              tooltip: 'Acciones del equipo',
-              onSelected: (value) async {
-                switch (value) {
-                  case 'edit':
-                    await _openForm(team: team);
-                    break;
-
-                  case 'toggle':
-                    final updated = await ref
-                        .read(teamsProvider.notifier)
-                        .setActive(team, !team.active);
-
-                    if (!updated && mounted) {
-                      _showError();
-                    }
-                    break;
-
-                  case 'delete':
-                    await _deleteOne(team);
-                    break;
-                }
-              },
-              itemBuilder: (_) {
-                return [
-                  const PopupMenuItem<String>(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined),
-                        SizedBox(width: 8),
-                        Text('Editar'),
-                      ],
+          ),
+          Expanded(
+            child: AppListBody<Team>(
+              items: state.items,
+              loading: state.loading,
+              error: state.error,
+              search: state.search,
+              onRetry: () => ref.read(teamsProvider.notifier).load(),
+              onRefresh: () => ref.read(teamsProvider.notifier).load(),
+              onClearSearch: () => _search(''),
+              accent: AppAccent.teal,
+              emptyIcon: Icons.groups_outlined,
+              emptyTitle: 'Aún no hay equipos',
+              emptyMessage: 'Crea el primero o impórtalos todos de golpe '
+                  'desde un archivo CSV.',
+              emptyActionLabel: 'Crear equipo',
+              onEmptyAction: () => _openForm(),
+              emptySecondaryLabel: 'Importar desde CSV',
+              onEmptySecondary: () => context.go('/import?kind=teams'),
+              itemBuilder: (context, team) {
+                return AppListCard(
+                  accent: AppAccent.teal,
+                  icon: team.active ? Icons.groups : Icons.pause_circle_outline,
+                  title: team.name,
+                  chips: [
+                    AppStatusChip(
+                      label: team.active ? 'Activo' : 'Inactivo',
+                      icon: team.active ? Icons.check_circle_outline : Icons.pause_circle_outline,
+                      tone: team.active ? AppTone.success : AppTone.neutral,
                     ),
+                  ],
+                  selected: _selectedIds.contains(team.id),
+                  onSelectionChanged: (value) => _setSelected(team.id, value),
+                  onTap: () => selectionMode
+                      ? _setSelected(team.id, !_selectedIds.contains(team.id))
+                      : _openForm(team: team),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: 'Acciones del equipo',
+                    onSelected: (value) async {
+                      switch (value) {
+                        case 'edit':
+                          await _openForm(team: team);
+                          break;
+
+                        case 'toggle':
+                          final updated = await ref
+                              .read(teamsProvider.notifier)
+                              .setActive(team, !team.active);
+
+                          if (!updated && mounted) {
+                            _showError();
+                          }
+                          break;
+
+                        case 'delete':
+                          await _deleteOne(team);
+                          break;
+                      }
+                    },
+                    itemBuilder: (_) {
+                      return [
+                        const PopupMenuItem<String>(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_outlined),
+                              SizedBox(width: 8),
+                              Text('Editar'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'toggle',
+                          child: Row(
+                            children: [
+                              Icon(
+                                team.active
+                                    ? Icons.pause_circle_outline
+                                    : Icons.play_circle_outline,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                team.active ? 'Desactivar' : 'Activar',
+                              ),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuDivider(),
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.delete_outline,
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Eliminar',
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ];
+                    },
                   ),
-                  PopupMenuItem<String>(
-                    value: 'toggle',
-                    child: Row(
-                      children: [
-                        Icon(
-                          team.active
-                              ? Icons.pause_circle_outline
-                              : Icons.play_circle_outline,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          team.active ? 'Desactivar' : 'Activar',
-                        ),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem<String>(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.delete_outline,
-                          color: Colors.red,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Eliminar',
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ],
-                    ),
-                  ),
-                ];
+                );
               },
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

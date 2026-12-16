@@ -1,7 +1,12 @@
-import '../../../core/widgets/pagination_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_list_body.dart';
+import '../../../core/widgets/app_list_card.dart';
+import '../../../core/widgets/app_pager.dart';
+import '../../../core/widgets/app_search_field.dart';
+import '../../../core/widgets/app_status_chip.dart';
 import '../domain/venue.dart';
 import 'venue_form_page.dart';
 import 'venues_controller.dart';
@@ -123,6 +128,7 @@ class VenuesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(venuesProvider);
+    final controller = ref.read(venuesProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -130,184 +136,175 @@ class VenuesPage extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Actualizar',
-            onPressed: state.loading
-                ? null
-                : () {
-              ref.read(venuesProvider.notifier).load();
-            },
+            onPressed: state.loading ? null : controller.load,
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      bottomNavigationBar: PaginationBar(page: state.page, totalPages: state.totalPages,
-        totalElements: state.totalElements, loading: state.loading,
-        onPage: (page) { ref.read(venuesProvider.notifier).load(page: page); },
-        onSearch: (search) { ref.read(venuesProvider.notifier).load(page: 0, search: search); }),
+      bottomNavigationBar: AppPager(
+        page: state.page,
+        totalPages: state.totalPages,
+        totalElements: state.totalElements,
+        loading: state.loading,
+        onPage: (page) => controller.load(page: page),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(context),
         icon: const Icon(Icons.add),
         label: const Text('Nueva instalación'),
       ),
-      body: _body(
-        context,
-        ref,
-        state,
-      ),
-    );
-  }
-
-  Widget _body(
-      BuildContext context,
-      WidgetRef ref,
-      VenuesState state,
-      ) {
-    if (state.loading && state.items.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
-    }
-
-    if (state.error != null && state.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(state.error!),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () {
-                ref.read(venuesProvider.notifier).load();
-              },
-              child: const Text('Reintentar'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (state.items.isEmpty) {
-      return const Center(
-        child: Text(
-          'Todavía no hay instalaciones creadas.',
-        ),
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: state.items.length,
-      separatorBuilder: (_, __) {
-        return const SizedBox(height: 8);
-      },
-      itemBuilder: (context, index) {
-        final venue = state.items[index];
-
-        final details = [
-          venue.city,
-          if (venue.address?.isNotEmpty == true)
-            venue.address!,
-          if (venue.capacity != null)
-            'Capacidad: ${venue.capacity}',
-          venue.active ? 'Activo' : 'Inactivo',
-        ].join(' · ');
-
-        return Card(
-          child: ListTile(
-            leading: CircleAvatar(
-              child: Icon(
-                venue.active
-                    ? Icons.stadium
-                    : Icons.pause,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: AppSearchField(
+                  label: 'Buscar instalación',
+                  text: state.search,
+                  onSearch: (text) => controller.load(page: 0, search: text),
+                ),
               ),
             ),
-            title: Text(venue.name),
-            subtitle: Text('$details · Pulsa para gestionar campos'),
-            onTap: state.loading ? null : () => _openFields(context, venue),
-            trailing: PopupMenuButton<String>(
-              tooltip: 'Acciones de la instalación',
-              onSelected: (value) async {
-                switch (value) {
-                  case 'fields':
-                    await _openFields(context, venue);
+          ),
+          Expanded(
+            child: AppListBody<Venue>(
+              items: state.items,
+              loading: state.loading,
+              error: state.error,
+              search: state.search,
+              onRetry: controller.load,
+              onRefresh: controller.load,
+              onClearSearch: () => controller.load(page: 0, search: ''),
+              accent: AppAccent.orange,
+              emptyIcon: Icons.stadium_outlined,
+              emptyTitle: 'Aún no hay instalaciones',
+              emptyMessage: 'Una instalación agrupa los campos donde se juegan '
+                  'los partidos. Crea la primera y añade sus campos.',
+              emptyActionLabel: 'Crear instalación',
+              onEmptyAction: () => _openForm(context),
+              itemBuilder: (context, venue) {
+                final details = [
+                  venue.city,
+                  if (venue.address?.isNotEmpty == true) venue.address!,
+                  if (venue.capacity != null) 'Capacidad: ${venue.capacity}',
+                ].join(' · ');
 
-                  case 'edit':
-                    await _openForm(
-                      context,
-                      venue: venue,
-                    );
-
-                  case 'toggle':
-                    await ref
-                        .read(venuesProvider.notifier)
-                        .setActive(
-                      venue,
-                      !venue.active,
-                    );
-
-                  case 'delete':
-                    await _confirmDelete(
-                      context,
-                      ref,
-                      venue,
-                    );
-                }
-              },
-              itemBuilder: (_) {
-                return [
-                  const PopupMenuItem(value: 'fields', child: Text('Gestionar campos')),
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined),
-                        SizedBox(width: 8),
-                        Text('Editar'),
-                      ],
+                return AppListCard(
+                  accent: AppAccent.orange,
+                  icon: venue.active ? Icons.stadium : Icons.pause,
+                  title: venue.name,
+                  subtitle: details,
+                  chips: [
+                    AppStatusChip(
+                      label: venue.active ? 'Activa' : 'Inactiva',
+                      icon: venue.active
+                          ? Icons.check_circle_outline
+                          : Icons.pause_circle_outline,
+                      tone: venue.active ? AppTone.success : AppTone.neutral,
                     ),
-                  ),
-                  PopupMenuItem(
-                    value: 'toggle',
-                    child: Row(
-                      children: [
-                        Icon(
-                          venue.active
-                              ? Icons.pause_circle_outline
-                              : Icons.play_circle_outline,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          venue.active
-                              ? 'Desactivar'
-                              : 'Activar',
-                        ),
-                      ],
+                    const AppStatusChip(
+                      label: 'Toca para gestionar sus campos',
+                      icon: Icons.sports_soccer,
+                      tone: AppTone.info,
                     ),
-                  ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.delete_outline,
-                          color: Colors.red,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Eliminar',
-                          style: TextStyle(
-                            color: Colors.red,
+                  ],
+                  onTap: state.loading ? null : () => _openFields(context, venue),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: 'Acciones de la instalación',
+                    onSelected: (value) async {
+                      switch (value) {
+                        case 'fields':
+                          await _openFields(context, venue);
+
+                        case 'edit':
+                          await _openForm(
+                            context,
+                            venue: venue,
+                          );
+
+                        case 'toggle':
+                          await controller.setActive(
+                            venue,
+                            !venue.active,
+                          );
+
+                        case 'delete':
+                          await _confirmDelete(
+                            context,
+                            ref,
+                            venue,
+                          );
+                      }
+                    },
+                    itemBuilder: (_) {
+                      return [
+                        const PopupMenuItem(
+                          value: 'fields',
+                          child: Row(
+                            children: [
+                              Icon(Icons.sports_soccer),
+                              SizedBox(width: 8),
+                              Text('Gestionar campos'),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_outlined),
+                              SizedBox(width: 8),
+                              Text('Editar'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'toggle',
+                          child: Row(
+                            children: [
+                              Icon(
+                                venue.active
+                                    ? Icons.pause_circle_outline
+                                    : Icons.play_circle_outline,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                venue.active ? 'Desactivar' : 'Activar',
+                              ),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuDivider(),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.delete_outline,
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Eliminar',
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ];
+                    },
                   ),
-                ];
+                );
               },
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

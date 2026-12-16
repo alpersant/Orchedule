@@ -56,9 +56,15 @@ Related screens link to each other: a competition opens its seasons, the home sc
 | Component | Purpose |
 |---|---|
 | `AppShell` | Adaptive navigation |
-| `AppEmptyState` | Empty and error states with one clear action |
+| `AppListBody` | Body of a list screen: loading skeleton, error, empty, "no results", and the list itself |
+| `AppListCard` | List item with a coloured icon, title, details, status chips, selection checkbox, and actions |
+| `AppStatusChip` | Read-only status badge; always an icon plus a label, with a success, warning, info, or neutral tone |
+| `AppSearchField` | Search box with clear and search buttons; searches on Enter |
+| `AppPager` | Previous and next controls with a live "page x of y" label |
+| `AppEmptyState` | Empty and error states with one or two clear actions |
 | `AppColors` | Accents and status colours |
-| `PaginationBar` | Search and pagination of lists |
+
+List screens (teams, venues, competitions, and seasons) follow one layout: search on top, cards in the middle limited to 900 px, and the pager at the bottom. Pull to refresh is available on touch devices.
 
 ## Checklist for a new screen
 
