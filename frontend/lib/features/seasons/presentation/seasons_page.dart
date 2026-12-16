@@ -9,7 +9,19 @@ import 'season_delete_dialog.dart';
 import 'competition_picker.dart';
 
 class SeasonsPage extends ConsumerStatefulWidget {
-  const SeasonsPage({super.key});
+  const SeasonsPage({
+    this.competitionId,
+    this.competitionName,
+    this.openCreate = false,
+    super.key,
+  });
+
+  /// Competition used as the initial filter, usually received from the competitions screen.
+  final String? competitionId;
+  final String? competitionName;
+
+  /// Opens the creation form as soon as the screen is shown.
+  final bool openCreate;
 
   @override
   ConsumerState<SeasonsPage> createState() => _SeasonsPageState();
@@ -18,11 +30,56 @@ class SeasonsPage extends ConsumerStatefulWidget {
 class _SeasonsPageState extends ConsumerState<SeasonsPage> {
   final _search = TextEditingController();
   bool _dialogOpen = false;
+  bool _showHelp = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _applyInitialRequest();
+  }
+
+  @override
+  void didUpdateWidget(covariant SeasonsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.competitionId != widget.competitionId ||
+        oldWidget.openCreate != widget.openCreate) {
+      // Navigating back to the plain seasons route must drop a filter inherited from a competition.
+      _applyInitialRequest(clearFilterIfNone: oldWidget.competitionId != null);
+    }
+  }
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  /// Applies the competition filter and the "create" request received through the route.
+  void _applyInitialRequest({bool clearFilterIfNone = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+
+      final controller = ref.read(seasonsProvider.notifier);
+      final id = widget.competitionId;
+
+      if (id != null && id.isNotEmpty) {
+        controller.competition = CompetitionOption(
+          id,
+          widget.competitionName ?? 'Competición seleccionada',
+        );
+        await controller.load(page: 0);
+      } else if (clearFilterIfNone) {
+        controller.competition = null;
+        await controller.load(page: 0);
+      }
+
+      if (!mounted) return;
+
+      if (widget.openCreate) {
+        await _form();
+      }
+    });
   }
 
   void _message(String text) {
@@ -39,6 +96,7 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
     _dialogOpen = true;
 
     final controller = ref.read(seasonsProvider.notifier);
+    final filter = controller.competition;
 
     try {
       final saved = await showDialog<bool>(
@@ -47,7 +105,10 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
         builder: (_) => SeasonFormDialog(
           repository: ref.read(seasonsRepositoryProvider),
           season: season,
-          competition: season == null ? controller.competition : null,
+          competition: season == null ? filter : null,
+          competitionName: season != null && filter?.id == season.competitionId
+              ? filter?.name
+              : null,
           onSave: (input) => controller.save(
             input,
             id: season?.id,
@@ -205,6 +266,48 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
     context.push('/seasons/${season.id}/readiness');
   }
 
+  Widget _buildEmptyState(SeasonsState state, bool busy) {
+    final controller = ref.read(seasonsProvider.notifier);
+    final competition = controller.competition;
+
+    if (state.loading) {
+      return const Center(child: Text('Cargando temporadas…'));
+    }
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              competition == null
+                  ? 'No hay temporadas para estos filtros.'
+                  : 'La competición "${competition.name}" todavía no tiene temporadas.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Una temporada es una edición con fechas: ahí se configuran los campos '
+              'disponibles y se genera el calendario.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: busy ? null : () => _form(),
+              icon: const Icon(Icons.add),
+              label: Text(
+                competition == null
+                    ? 'Crear temporada'
+                    : 'Crear temporada para ${competition.name}',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(seasonsProvider);
@@ -254,6 +357,37 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
       ),
       body: Column(
         children: [
+          if (_showHelp)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Card(
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Cada temporada pertenece a una competición. Desde aquí se '
+                          'configura la disponibilidad semanal de campos, se prepara '
+                          'cada jornada y se consulta el calendario de partidos.',
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSecondaryContainer,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Ocultar ayuda',
+                        onPressed: () => setState(() => _showHelp = false),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -382,13 +516,7 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
             ),
           Expanded(
             child: state.items.isEmpty
-                ? Center(
-              child: Text(
-                state.loading
-                    ? 'Cargando temporadas…'
-                    : 'No hay temporadas para estos filtros.',
-              ),
-            )
+                ? _buildEmptyState(state, busy)
                 : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
               itemCount: state.items.length,

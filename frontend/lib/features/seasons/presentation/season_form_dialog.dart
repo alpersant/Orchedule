@@ -8,12 +8,16 @@ class SeasonFormDialog extends StatefulWidget {
     required this.repository,
     required this.onSave,
     this.season,
-    this.competition
+    this.competition,
+    this.competitionName
   });
   final SeasonRepository repository;
   final Future<bool> Function(SeasonInput) onSave;
   final Season? season;
   final CompetitionOption? competition;
+
+  /// Name of the competition of the season being edited, when it is known.
+  final String? competitionName;
   @override State<SeasonFormDialog> createState()=>_SeasonFormDialogState();
 }
 class _SeasonFormDialogState extends State<SeasonFormDialog> {
@@ -87,6 +91,11 @@ class _SeasonFormDialogState extends State<SeasonFormDialog> {
       if(mounted)setState(()=>_saving=false);
     }
   }
+  String _competitionLabel(){
+    final season=widget.season!;
+    if(season.competitionId==null)return 'Pendiente de asociar';
+    return widget.competitionName??'asociada a esta temporada';
+  }
   @override Widget build(BuildContext context)=>PopScope(
   canPop:!_saving,
   child:AlertDialog(title:Text(widget.season==null?'Nueva temporada':'Editar temporada'),
@@ -96,15 +105,19 @@ class _SeasonFormDialogState extends State<SeasonFormDialog> {
   child:Column(mainAxisSize:MainAxisSize.min,
   crossAxisAlignment:CrossAxisAlignment.stretch,
   children:[
-    if(widget.season==null)OutlinedButton.icon(
-    onPressed:_saving?null:() async{
-      final selected=await pickSeasonCompetition(context,
-      widget.repository);
-      if(mounted && selected!=null)setState(()=>_competition=selected);
-    },
-    icon:const Icon(Icons.emoji_events_outlined),
-    label:Text(_competition?.name??'Seleccionar competición'))
-    else Text('Competición: ${widget.season!.competitionId??"Pendiente de migración"}'),
+    if(widget.season==null)...[
+      const Padding(padding:EdgeInsets.only(bottom:8),
+      child:Text('Una temporada es una edición de una competición, con sus propias fechas.')),
+      OutlinedButton.icon(
+      onPressed:_saving?null:() async{
+        final selected=await pickSeasonCompetition(context,
+        widget.repository);
+        if(mounted && selected!=null)setState(()=>_competition=selected);
+      },
+      icon:const Icon(Icons.emoji_events_outlined),
+      label:Text(_competition?.name??'Seleccionar competición')),
+    ]
+    else Text('Competición: ${_competitionLabel()}'),
     const SizedBox(height:16),
     TextFormField(controller:_name,
     enabled:!_saving,

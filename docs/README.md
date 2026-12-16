@@ -9,6 +9,7 @@
 | Product | [product/userFlow.md](product/userFlow.md) | Primary user flow |
 | UX | [ux/flow.md](ux/flow.md) | UX journey, screens, and accessibility goals |
 | Domain | [domain/model.md](domain/model.md) | Conceptual domain model |
+| Domain | [domain/glossary.md](domain/glossary.md) | Glossary, including competition vs. season |
 | Architecture | [architecture/overview.md](architecture/overview.md) | Architecture, modules, and persistence |
 | Architecture | [architecture/modularity.md](architecture/modularity.md) | Module boundaries and how they are enforced |
 | Architecture | [architecture/security.md](architecture/security.md) | Authentication, authorization, CORS, and actuator |
