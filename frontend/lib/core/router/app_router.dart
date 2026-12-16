@@ -82,7 +82,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/seasons',
         name: 'seasons',
-            builder: (context, state) => const SeasonsPage(),
+            builder: (context, state) => SeasonsPage(
+              competitionId: state.uri.queryParameters['competitionId'],
+              competitionName: state.uri.queryParameters['competitionName'],
+              openCreate: state.uri.queryParameters['create'] == '1',
+            ),
           ),
 
           GoRoute(

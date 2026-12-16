@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/competition.dart';
 import '../controllers/competition_list_controller.dart';
@@ -19,6 +20,7 @@ class CompetitionListPage extends StatefulWidget {
 
 class _CompetitionListPageState extends State<CompetitionListPage> {
   late final TextEditingController _searchController;
+  bool _showHelp = true;
 
   @override
   void initState() {
@@ -44,6 +46,20 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
     }
   }
 
+  /// Opens the seasons screen filtered by a competition, optionally asking it to open the creation form.
+  void _openSeasons(Competition competition, {bool create = false}) {
+    final uri = Uri(
+      path: '/seasons',
+      queryParameters: {
+        'competitionId': competition.id,
+        'competitionName': competition.name,
+        if (create) 'create': '1',
+      },
+    );
+
+    context.go(uri.toString());
+  }
+
   Future<void> _createCompetition() async {
     if (widget.controller.isSaving) {
       return;
@@ -64,10 +80,21 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
       return;
     }
 
-    _showMessage(
-      created
-          ? 'Competición creada correctamente.'
-          : 'No se pudo crear la competición.',
+    if (!created) {
+      _showMessage('No se pudo crear la competición.');
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text(
+          'Competición creada. Ahora puedes crear su primera temporada.',
+        ),
+        action: SnackBarAction(
+          label: 'Crear temporada',
+          onPressed: () => context.go('/seasons?create=1'),
+        ),
+      ),
     );
   }
 
@@ -426,6 +453,14 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
       ),
       body: Column(
         children: [
+          if (_showHelp)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: _CompetitionHelpCard(
+                onClose: () => setState(() => _showHelp = false),
+                onOpenSeasons: () => context.go('/seasons'),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
             child: TextField(
@@ -521,6 +556,11 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
                           competition,
                           activate: false,
                         ),
+                        onSeasons: () => _openSeasons(competition),
+                        onNewSeason: () => _openSeasons(
+                          competition,
+                          create: true,
+                        ),
                       );
                     },
                   ),
@@ -571,6 +611,68 @@ class _CompetitionListPageState extends State<CompetitionListPage> {
   }
 }
 
+/// Explains the difference between a competition and a season.
+class _CompetitionHelpCard extends StatelessWidget {
+  const _CompetitionHelpCard({
+    required this.onClose,
+    required this.onOpenSeasons,
+  });
+
+  final VoidCallback onClose;
+  final VoidCallback onOpenSeasons;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: scheme.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Competición y temporada',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: scheme.onSecondaryContainer,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'La competición es la liga o torneo y guarda su configuración común '
+                    '(días, horas y campos por defecto). La temporada es una edición '
+                    'concreta, con fechas, donde se preparan las jornadas y se genera el '
+                    'calendario. Ejemplo: "Liga de empresas" es la competición y '
+                    '"Temporada 2026/2027" es su edición.',
+                    style: TextStyle(color: scheme.onSecondaryContainer),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: onOpenSeasons,
+                    child: const Text('Ir a temporadas'),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Ocultar ayuda',
+              onPressed: onClose,
+              icon: Icon(Icons.close, color: scheme.onSecondaryContainer),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CompetitionListItem extends StatelessWidget {
   const _CompetitionListItem({
     required this.competition,
@@ -582,6 +684,8 @@ class _CompetitionListItem extends StatelessWidget {
     required this.onDelete,
     required this.onActivate,
     required this.onClose,
+    required this.onSeasons,
+    required this.onNewSeason,
   });
 
   final Competition competition;
@@ -594,10 +698,14 @@ class _CompetitionListItem extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onActivate;
   final VoidCallback onClose;
+  final VoidCallback onSeasons;
+  final VoidCallback onNewSeason;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final canCreateSeason = competition.status == CompetitionStatus.draft ||
+        competition.status == CompetitionStatus.active;
 
     return Card(
       child: ListTile(
@@ -610,6 +718,8 @@ class _CompetitionListItem extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             '${_statusLabel(competition.status)} · '
+                '${competition.defaultDays.length} día(s) · '
+                '${competition.defaultHours.length} hora(s) · '
                 '${competition.defaultFieldCount} campo(s)',
           ),
         ),
@@ -622,6 +732,12 @@ class _CompetitionListItem extends StatelessWidget {
             switch (action) {
               case 'edit':
                 onEdit();
+                break;
+              case 'seasons':
+                onSeasons();
+                break;
+              case 'new-season':
+                onNewSeason();
                 break;
               case 'duplicate':
                 onDuplicate();
@@ -648,6 +764,27 @@ class _CompetitionListItem extends StatelessWidget {
                 ],
               ),
             ),
+            const PopupMenuItem<String>(
+              value: 'seasons',
+              child: Row(
+                children: [
+                  Icon(Icons.event_note_outlined),
+                  SizedBox(width: 8),
+                  Text('Ver temporadas'),
+                ],
+              ),
+            ),
+            if (canCreateSeason)
+              const PopupMenuItem<String>(
+                value: 'new-season',
+                child: Row(
+                  children: [
+                    Icon(Icons.add_circle_outline),
+                    SizedBox(width: 8),
+                    Text('Nueva temporada'),
+                  ],
+                ),
+              ),
             const PopupMenuItem<String>(
               value: 'duplicate',
               child: Row(
@@ -712,4 +849,3 @@ class _CompetitionListItem extends StatelessWidget {
     };
   }
 }
-
