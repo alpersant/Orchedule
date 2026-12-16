@@ -329,13 +329,16 @@ class _Steps extends StatelessWidget {
             if (tracked.isNotEmpty) ...[
               Text('$completed de ${tracked.length} pasos básicos completados'),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  minHeight: 10,
-                  value: tracked.isEmpty ? 0 : completed / tracked.length,
-                  semanticsLabel: 'Progreso de los primeros pasos',
-                  semanticsValue: '$completed de ${tracked.length}',
+              Semantics(
+                label: 'Progreso de los primeros pasos: $completed de ${tracked.length}',
+                child: ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      minHeight: 10,
+                      value: tracked.isEmpty ? 0 : completed / tracked.length,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

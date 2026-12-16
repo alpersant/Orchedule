@@ -66,6 +66,12 @@ Related screens link to each other: a competition opens its seasons, the home sc
 
 List screens (teams, venues, competitions, and seasons) follow one layout: search on top, cards in the middle limited to 900 px, and the pager at the bottom. Pull to refresh is available on touch devices.
 
+## Calendars and audit
+
+- The **Calendarios** destination lists the seasons and offers, for each one, the calendar, the weekly availability, the round preparation, and the audit.
+- `PlanningGameCard` shows each match with a status chip (confirmed, pending, no schedule, provisional, or assigned), the date and the field, notes, and only the actions that apply to its state.
+- Audit status colours switch between a dark variant on light themes and a light variant on dark themes, and keep 4.5:1 contrast on cards. `audit_labels_contrast_test.dart` guards it.
+
 ## Checklist for a new screen
 
 1. Use theme colours; for accents, use `AppColors.of(context)`.

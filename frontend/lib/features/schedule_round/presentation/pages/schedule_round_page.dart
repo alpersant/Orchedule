@@ -10,6 +10,7 @@ import '../../../planning/presentation/create_calendar_wizard.dart';
 import '../../../planning/presentation/weekly_fields_panel.dart';
 import '../../../planning/presentation/round_plan_summary.dart';
 import '../../../planning/presentation/planning_audit_tile.dart';
+import '../../../planning/presentation/planning_game_card.dart';
 
 final _weekAvailability=FutureProvider.autoDispose.family<List<Map<String,dynamic>>,({String season,int week})>((ref,key)=>ref.watch(planningApiProvider).availability(key.season,key.week));
 class ScheduleRoundPage extends ConsumerStatefulWidget {
@@ -201,29 +202,28 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
           if(round.status=='DRAFT')const PopupMenuItem(value:'regenerate',child:Text('Recalcular horarios')),const PopupMenuItem(value:'cancel',child:Text('Cancelar jornada'))])]),
       const SizedBox(height:12),TextField(key:ValueKey('filter-$number'),onChanged:(v)=>setState(()=>filter=v),decoration:const InputDecoration(labelText:'Buscar equipo o campo',prefixIcon:Icon(Icons.search),border:OutlineInputBorder())),
       const SizedBox(height:16),if(games.isEmpty)const Text('No hay partidos para esta búsqueda.'),
-      ...games.map((g)=>Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(
-        crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('${g.home} — ${g.away}',style:Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height:8),Wrap(spacing:12,runSpacing:8,children:[
-            Chip(label:Text(g.confirmed?'Confirmado':g.deferred?'Pendiente por decisión del organizador':g.localStart==null?'Sin horario':g.fieldId==null?'Provisional · campo pendiente':'Asignado · pendiente de confirmar')),
-            if(g.localStart!=null)Text('${planningDay(g.localStart!)} ${planningDate(g.localStart!)} · ${planningHour(g.localStart!)}'),
-            if(g.field!=null)Text('${g.field} · ${g.venue??''}'),
-          ]),
-          if(g.manualAssignment&&!g.confirmed)const Text('Asignación manual: el cálculo automático la conserva.'),
-          if(g.deferred)Text(g.deferredReason??'Puedes retomarlo más adelante.'),
-          if(g.issue!=null&&!g.scheduled&&!g.manualAssignment)Text(g.issue!.detail),
-          if(plan.canManage&&round.status!='CANCELLED')...[
-            const SizedBox(height:12),Wrap(spacing:8,runSpacing:8,children:[
-              if(!g.confirmed)OutlinedButton.icon(onPressed:busy?null:()=>editAssignment(plan,round,g),
-                icon:const Icon(Icons.edit_calendar),label:Text(g.localStart==null?'Asignar fecha y hora':'Editar fecha / elegir campo')),
-              if(!g.confirmed&&g.scheduled)FilledButton.icon(onPressed:busy?null:()=>changeAssignment(plan,round,g,'confirm'),
-                icon:const Icon(Icons.check),label:const Text('Confirmar este partido')),
-              if(g.confirmed)OutlinedButton(onPressed:busy?null:()=>changeAssignment(plan,round,g,'unconfirm'),child:const Text('Retirar confirmación')),
-              if(!g.confirmed&&(g.localStart!=null||g.manualAssignment))TextButton(onPressed:busy?null:()=>changeAssignment(plan,round,g,'clear'),child:const Text('Liberar asignación')),
-              if(!g.confirmed&&g.localStart==null)TextButton(onPressed:busy?null:()=>setPending(g),child:Text(g.deferred?'Retomar partido':'Dejar pendiente y continuar')),
-            ]),
-          ],
-        ])))),const SizedBox(height:24),
+      ...games.map((g){
+        final manage=plan.canManage&&round.status!='CANCELLED';
+        final notes=<String>[
+          if(g.manualAssignment&&!g.confirmed)'Asignación manual: el cálculo automático la conserva.',
+          if(g.deferred)g.deferredReason??'Puedes retomarlo más adelante.',
+          if(g.issue!=null&&!g.scheduled&&!g.manualAssignment)g.issue!.detail,
+        ];
+        return PlanningGameCard(
+          home:g.home,away:g.away,confirmed:g.confirmed,deferred:g.deferred,
+          hasStart:g.localStart!=null,hasField:g.fieldId!=null,busy:busy,
+          when:g.localStart==null?null:'${planningDay(g.localStart!)} ${planningDate(g.localStart!)} · ${planningHour(g.localStart!)}',
+          where:g.field==null?null:'${g.field} · ${g.venue??''}',
+          notes:notes,
+          editLabel:g.localStart==null?'Asignar fecha y hora':'Editar fecha / elegir campo',
+          pendingLabel:g.deferred?'Retomar partido':'Dejar pendiente y continuar',
+          onEdit:manage&&!g.confirmed?()=>editAssignment(plan,round,g):null,
+          onConfirm:manage&&!g.confirmed&&g.scheduled?()=>changeAssignment(plan,round,g,'confirm'):null,
+          onUnconfirm:manage&&g.confirmed?()=>changeAssignment(plan,round,g,'unconfirm'):null,
+          onClear:manage&&!g.confirmed&&(g.localStart!=null||g.manualAssignment)?()=>changeAssignment(plan,round,g,'clear'):null,
+          onPending:manage&&!g.confirmed&&g.localStart==null?()=>setPending(g):null,
+        );
+      }),const SizedBox(height:24),
       ExpansionTile(title:const Text('Distribución y registro de cambios'),children:[
         ...plan.fairness.map((a)=>ListTile(title:Text('${a['teamName']} · ${a['games']} partidos'),subtitle:Text('Días: ${a['days']}\nHoras: ${a['hours']}\nRachas: día ${a['maxDayStreak']} · hora ${a['maxHourStreak']}'))),
         ...plan.audit.take(20).map((a)=>PlanningAuditTile(entry:a)),

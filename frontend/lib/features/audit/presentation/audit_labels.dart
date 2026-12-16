@@ -9,9 +9,14 @@ const double kExcellentFrom = 85;
 const double kGoodFrom = 70;
 const double kAcceptableFrom = 50;
 
-const Color _excellent = Color(0xFF2E7D32);
-const Color _good = Color(0xFF558B2F);
-const Color _acceptable = Color(0xFFEF6C00);
+// Colores de estado con contraste mínimo de 4,5:1 sobre las tarjetas en tema claro y oscuro.
+// La pareja (claro, oscuro) se elige según el brillo del tema.
+const (Color, Color) _excellent = (Color(0xFF1B6E34), Color(0xFF7ED68A));
+const (Color, Color) _good = (Color(0xFF3F6B12), Color(0xFFB5D96B));
+const (Color, Color) _acceptable = (Color(0xFF8A5A00), Color(0xFFFFC857));
+
+Color _pick((Color, Color) pair, ColorScheme scheme) =>
+    scheme.brightness == Brightness.dark ? pair.$2 : pair.$1;
 
 const List<String> _weekdayOrder = [
   'MONDAY',
@@ -62,9 +67,9 @@ IconData statusIcon(AuditRuleStatus status) => switch (status) {
     };
 
 Color statusColor(AuditRuleStatus status, ColorScheme scheme) => switch (status) {
-      AuditRuleStatus.pass => _excellent,
+      AuditRuleStatus.pass => _pick(_excellent, scheme),
       AuditRuleStatus.fail => scheme.error,
-      AuditRuleStatus.notApplicable => scheme.outline,
+      AuditRuleStatus.notApplicable => scheme.onSurfaceVariant,
     };
 
 String ratingLabel(FairnessRating rating) => switch (rating) {
@@ -83,18 +88,18 @@ IconData ratingIcon(FairnessRating rating) => switch (rating) {
     };
 
 Color ratingColor(FairnessRating rating, ColorScheme scheme) => switch (rating) {
-      FairnessRating.excellent => _excellent,
-      FairnessRating.good => _good,
-      FairnessRating.acceptable => _acceptable,
+      FairnessRating.excellent => _pick(_excellent, scheme),
+      FairnessRating.good => _pick(_good, scheme),
+      FairnessRating.acceptable => _pick(_acceptable, scheme),
       FairnessRating.needsAttention => scheme.error,
-      FairnessRating.notAvailable => scheme.outline,
+      FairnessRating.notAvailable => scheme.onSurfaceVariant,
     };
 
 Color scoreColor(double? score, ColorScheme scheme) {
-  if (score == null) return scheme.outline;
-  if (score >= kExcellentFrom) return _excellent;
-  if (score >= kGoodFrom) return _good;
-  if (score >= kAcceptableFrom) return _acceptable;
+  if (score == null) return scheme.onSurfaceVariant;
+  if (score >= kExcellentFrom) return _pick(_excellent, scheme);
+  if (score >= kGoodFrom) return _pick(_good, scheme);
+  if (score >= kAcceptableFrom) return _pick(_acceptable, scheme);
   return scheme.error;
 }
 

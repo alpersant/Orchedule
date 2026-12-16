@@ -262,13 +262,17 @@ class _Brand extends StatelessWidget {
           ),
           if (extended) ...[
             const SizedBox(width: 12),
-            Semantics(
-              header: true,
-              child: Text(
-                'Orchedule',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+            Flexible(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Orchedule',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
               ),
             ),
           ],
