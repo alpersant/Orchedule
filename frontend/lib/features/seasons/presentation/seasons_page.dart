@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_list_body.dart';
+import '../../../core/widgets/app_list_card.dart';
+import '../../../core/widgets/app_pager.dart';
+import '../../../core/widgets/app_search_field.dart';
+import '../../../core/widgets/app_status_chip.dart';
 import '../domain/season.dart';
 import 'seasons_controller.dart';
 import 'season_form_dialog.dart';
@@ -28,7 +34,6 @@ class SeasonsPage extends ConsumerStatefulWidget {
 }
 
 class _SeasonsPageState extends ConsumerState<SeasonsPage> {
-  final _search = TextEditingController();
   bool _dialogOpen = false;
   bool _showHelp = true;
 
@@ -47,12 +52,6 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
       // Navigating back to the plain seasons route must drop a filter inherited from a competition.
       _applyInitialRequest(clearFilterIfNone: oldWidget.competitionId != null);
     }
-  }
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
   }
 
   /// Applies the competition filter and the "create" request received through the route.
@@ -266,44 +265,81 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
     context.push('/seasons/${season.id}/readiness');
   }
 
-  Widget _buildEmptyState(SeasonsState state, bool busy) {
-    final controller = ref.read(seasonsProvider.notifier);
-    final competition = controller.competition;
+  Widget _seasonCard(
+    Season season,
+    SeasonsState state,
+    SeasonsController controller,
+    bool busy,
+  ) {
+    final (statusLabel, statusIcon, statusTone) = switch (season.status) {
+      SeasonStatus.draft => ('Borrador', Icons.edit_note, AppTone.info),
+      SeasonStatus.active => ('Activa', Icons.check_circle_outline, AppTone.success),
+      SeasonStatus.closed => ('Cerrada', Icons.lock_outline, AppTone.neutral),
+    };
 
-    if (state.loading) {
-      return const Center(child: Text('Cargando temporadas…'));
-    }
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              competition == null
-                  ? 'No hay temporadas para estos filtros.'
-                  : 'La competición "${competition.name}" todavía no tiene temporadas.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Una temporada es una edición con fechas: ahí se configuran los campos '
-              'disponibles y se genera el calendario.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: busy ? null : () => _form(),
-              icon: const Icon(Icons.add),
-              label: Text(
-                competition == null
-                    ? 'Crear temporada'
-                    : 'Crear temporada para ${competition.name}',
-              ),
-            ),
-          ],
-        ),
+    return AppListCard(
+      accent: AppAccent.pink,
+      icon: Icons.calendar_month,
+      title: season.name,
+      subtitle: '${dateOnly(season.startDate)} — ${dateOnly(season.endDate)}',
+      chips: [
+        AppStatusChip(label: statusLabel, icon: statusIcon, tone: statusTone),
+        if (season.competitionId == null)
+          const AppStatusChip(
+            label: 'Sin competición',
+            icon: Icons.link_off,
+            tone: AppTone.warning,
+          ),
+      ],
+      selected: state.selected.contains(season.id),
+      onSelectionChanged: (_) {
+        if (!busy) {
+          controller.toggle(season.id);
+        }
+      },
+      onTap: busy ? null : () => _form(season: season),
+      trailing: PopupMenuButton<String>(
+        enabled: !busy,
+        tooltip: 'Acciones de temporada',
+        onSelected: (action) {
+          switch (action) {
+            case 'edit':
+              _form(season: season);
+              break;
+            case 'availability':
+              _openAvailability(season);
+              break;
+            case 'schedule':
+              context.pushNamed('season-schedule', pathParameters: {'seasonId': season.id});
+              break;
+            case 'readiness':
+              _openReadiness(season);
+              break;
+            case 'activate':
+              _transition(season, true);
+              break;
+            case 'close':
+              _transition(season, false);
+              break;
+            case 'delete':
+              _delete([season]);
+              break;
+          }
+        },
+        itemBuilder: (_) => [
+          const PopupMenuItem(value: 'edit', child: Text('Editar')),
+          const PopupMenuItem(value: 'availability', child: Text('Disponibilidad semanal')),
+          if (season.status == SeasonStatus.active)
+            const PopupMenuItem(value: 'readiness', child: Text('Preparar jornada')),
+          if (season.status != SeasonStatus.closed &&
+              !(season.status == SeasonStatus.active && season.active))
+            const PopupMenuItem(value: 'activate', child: Text('Activar')),
+          if (season.status != SeasonStatus.closed)
+            const PopupMenuItem(value: 'close', child: Text('Cerrar')),
+          const PopupMenuItem(value: 'schedule', child: Text('Calendario de partidos')),
+          const PopupMenuDivider(),
+          const PopupMenuItem(value: 'delete', child: Text('Eliminar')),
+        ],
       ),
     );
   }
@@ -392,31 +428,15 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                TextField(
-                  controller: _search,
-                  maxLength: 150,
-                  enabled: !busy,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (value) {
+                AppSearchField(
+                  label: 'Buscar temporada',
+                  text: controller.search,
+                  onSearch: (value) {
                     controller.search = value;
                     controller.load(page: 0);
                   },
-                  decoration: InputDecoration(
-                    labelText: 'Buscar temporada',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: IconButton(
-                      tooltip: 'Buscar',
-                      onPressed: busy
-                          ? null
-                          : () {
-                        controller.search = _search.text;
-                        controller.load(page: 0);
-                      },
-                      icon: const Icon(Icons.arrow_forward),
-                    ),
-                    border: const OutlineInputBorder(),
-                  ),
                 ),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 12,
                   runSpacing: 8,
@@ -487,7 +507,7 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
             ),
           ),
           if (state.loading || state.saving) const LinearProgressIndicator(),
-          if (state.error != null)
+          if (state.error != null && state.items.isNotEmpty)
             MaterialBanner(
               content: Text(state.error!),
               actions: [
@@ -515,124 +535,39 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
               ],
             ),
           Expanded(
-            child: state.items.isEmpty
-                ? _buildEmptyState(state, busy)
-                : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
-              itemCount: state.items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (_, index) {
-                final season = state.items[index];
-
-                return Card(
-                  child: ListTile(
-                    leading: Checkbox(
-                      value: state.selected.contains(season.id),
-                      onChanged: busy
-                          ? null
-                          : (_) => controller.toggle(season.id),
-                    ),
-                    title: Text(season.name),
-                    subtitle: Text(
-                      '${seasonStatusLabel(season.status)} · '
-                          '${dateOnly(season.startDate)} — '
-                          '${dateOnly(season.endDate)}'
-                          '${season.competitionId == null ? ' · Pendiente de asociar competición' : ''}',
-                    ),
-                    onTap: busy ? null : () => _form(season: season),
-                    trailing: PopupMenuButton<String>(
-                      enabled: !busy,
-                      tooltip: 'Acciones de temporada',
-                      onSelected: (action) {
-                        switch (action) {
-                          case 'edit':
-                            _form(season: season);
-                            break;
-                          case 'availability':
-                            _openAvailability(season);
-                            break;
-                          case 'schedule':
-                            context.pushNamed('season-schedule', pathParameters: {'seasonId': season.id});
-                            break;
-                          case 'readiness':
-                            _openReadiness(season);
-                            break;
-                          case 'activate':
-                            _transition(season, true);
-                            break;
-                          case 'close':
-                            _transition(season, false);
-                            break;
-                          case 'delete':
-                            _delete([season]);
-                            break;
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Editar'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'availability',
-                          child: Text('Disponibilidad semanal'),
-                        ),
-                        if (season.status == SeasonStatus.active)
-                          const PopupMenuItem(
-                            value: 'readiness',
-                            child: Text('Preparar jornada'),
-                          ),
-                        if (season.status != SeasonStatus.closed &&
-                            !(season.status == SeasonStatus.active &&
-                                season.active))
-                          const PopupMenuItem(
-                            value: 'activate',
-                            child: Text('Activar'),
-                          ),
-                        if (season.status != SeasonStatus.closed)
-                          const PopupMenuItem(
-                            value: 'close',
-                            child: Text('Cerrar'),
-                          ),
-                        const PopupMenuItem(
-                          value: 'schedule',
-                          child: Text('Calendario de partidos'),
-                        ),
-                        const PopupMenuDivider(),
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Eliminar'),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
+            child: AppListBody<Season>(
+              items: state.items,
+              loading: state.loading,
+              error: state.error,
+              search: controller.search,
+              onRetry: controller.load,
+              onRefresh: controller.load,
+              onClearSearch: () {
+                controller.search = '';
+                controller.load(page: 0);
               },
+              accent: AppAccent.pink,
+              bottomPadding: 90,
+              emptyIcon: Icons.calendar_month_outlined,
+              emptyTitle: controller.competition == null
+                  ? 'Aún no hay temporadas'
+                  : 'Esta competición no tiene temporadas',
+              emptyMessage: controller.competition == null
+                  ? 'Una temporada es una edición con fechas: ahí se configuran los '
+                      'campos disponibles y se genera el calendario.'
+                  : 'Crea la primera temporada de "${controller.competition!.name}" '
+                      'para configurar sus campos y generar el calendario.',
+              emptyActionLabel: 'Crear temporada',
+              onEmptyAction: busy ? null : () => _form(),
+              itemBuilder: (_, season) => _seasonCard(season, state, controller, busy),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: !busy && state.page > 0
-                      ? () => controller.load(page: state.page - 1)
-                      : null,
-                  child: const Text('Anterior'),
-                ),
-                Text(
-                  'Página ${state.page + 1} de '
-                      '${state.totalPages == 0 ? 1 : state.totalPages}',
-                ),
-                TextButton(
-                  onPressed: !busy && state.page + 1 < state.totalPages
-                      ? () => controller.load(page: state.page + 1)
-                      : null,
-                  child: const Text('Siguiente'),
-                ),
-              ],
-            ),
+          AppPager(
+            page: state.page,
+            totalPages: state.totalPages,
+            totalElements: state.total,
+            loading: busy,
+            onPage: (page) => controller.load(page: page),
           ),
         ],
       ),
