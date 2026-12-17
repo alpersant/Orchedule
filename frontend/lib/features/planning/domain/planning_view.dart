@@ -27,11 +27,24 @@ class PlanningRound {
 class PlanningGame {
   final bool deferred,manualAssignment,confirmed;final String? deferredReason;
   final String id,homeId,awayId,home,away;final int round;final String? field,fieldId,venue;final DateTime? localStart;final PlanningIssue? issue;
-  const PlanningGame({this.deferred=false,this.deferredReason,this.manualAssignment=false,this.confirmed=false,required this.id,required this.homeId,required this.awayId,required this.home,required this.away,required this.round,this.field,this.fieldId,this.venue,this.localStart,this.issue});
+  /// How the slot fits each team's preferences (FIRST, SECOND, OUTSIDE, or UNKNOWN); null while the game has no schedule.
+  final String? homeFit,awayFit;
+  /// True when the slot is outside the days or hours chosen by at least one team. Information for the organizer, not an error.
+  final bool outsidePreferences;
+  const PlanningGame({this.deferred=false,this.deferredReason,this.manualAssignment=false,this.confirmed=false,required this.id,required this.homeId,required this.awayId,required this.home,required this.away,required this.round,this.field,this.fieldId,this.venue,this.localStart,this.issue,this.homeFit,this.awayFit,this.outsidePreferences=false});
   bool get scheduled=>localStart!=null&&(fieldId!=null||field!=null);
+  /// Explains in one sentence which teams were placed outside their preferences, or null when none was.
+  String? get preferenceNote{
+    if(!outsidePreferences)return null;
+    final teams=[if(homeFit=='OUTSIDE')home,if(awayFit=='OUTSIDE')away];
+    if(teams.isEmpty)return null;
+    final who=teams.length==2?'${teams[0]} y ${teams[1]}':teams.first;
+    return 'Fuera de las preferencias de $who. Se ha elegido la franja más justa disponible.';
+  }
   factory PlanningGame.fromJson(Map<String,dynamic> j)=>PlanningGame(manualAssignment:j['manual_assignment']==true,confirmed:j['confirmation_status']=='CONFIRMED',deferred:j['deferred']==true,deferredReason:j['deferred_reason'] as String?,id:j['id'] as String,homeId:j['home_team_id'] as String,awayId:j['away_team_id'] as String,
     home:j['home_name'] as String,away:j['away_name'] as String,round:j['round_number'] as int,field:j['field_name'] as String?,fieldId:j['field_id'] as String?,venue:j['venue_name'] as String?,
-    localStart:j['local_start']==null?null:DateTime.parse(j['local_start'] as String),issue:j['planning_issue']==null?null:PlanningIssue.fromJson(Map<String,dynamic>.from(j['planning_issue'] as Map)));
+    localStart:j['local_start']==null?null:DateTime.parse(j['local_start'] as String),issue:j['planning_issue']==null?null:PlanningIssue.fromJson(Map<String,dynamic>.from(j['planning_issue'] as Map)),
+    homeFit:j['home_fit'] as String?,awayFit:j['away_fit'] as String?,outsidePreferences:j['outside_preferences']==true);
 }
 class PlanningView {
   final String seasonId,name,start,end;final bool canManage;final String? mode;

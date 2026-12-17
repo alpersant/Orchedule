@@ -9,8 +9,10 @@
 | Product | [product/userFlow.md](product/userFlow.md) | Primary user flow |
 | UX | [ux/flow.md](ux/flow.md) | UX journey, screens, and accessibility goals |
 | UX | [ux/design-system.md](ux/design-system.md) | Colour, navigation, and accessibility rules of the client |
+| UX | [ux/accessibility-testing.md](ux/accessibility-testing.md) | Automated and manual accessibility checks |
 | Domain | [domain/model.md](domain/model.md) | Conceptual domain model |
 | Domain | [domain/glossary.md](domain/glossary.md) | Glossary, including competition vs. season |
+| Domain | [domain/scheduling-rules.md](domain/scheduling-rules.md) | Rest and weekly game limits, precedence, and API |
 | Architecture | [architecture/overview.md](architecture/overview.md) | Architecture, modules, and persistence |
 | Architecture | [architecture/modularity.md](architecture/modularity.md) | Module boundaries and how they are enforced |
 | Architecture | [architecture/security.md](architecture/security.md) | Authentication, authorization, CORS, and actuator |

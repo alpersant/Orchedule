@@ -22,6 +22,12 @@ public class SchedulingUpdateController {
         return ResponseEntity.ok(service.seasonRules(seasonId));
     }
 
+    /** Season defaults plus the effective rule of every participant, in one call. */
+    @GetMapping("/seasons/{seasonId}/rules/overview")
+    public ResponseEntity<RulesOverview> rulesOverview(@PathVariable UUID seasonId) {
+        return ResponseEntity.ok(service.rulesOverview(seasonId));
+    }
+
     @PutMapping("/seasons/{seasonId}/rules")
     public ResponseEntity<SeasonRules> updateSeasonRules(
         @PathVariable UUID seasonId,
@@ -37,6 +43,16 @@ public class SchedulingUpdateController {
         @Valid @RequestBody UpdateTeamRuleRequest request
     ) {
         return ResponseEntity.ok(service.saveTeamRule(seasonId, teamId, request));
+    }
+
+    /** Removes the team's exception so it follows the season defaults again. */
+    @DeleteMapping("/seasons/{seasonId}/teams/{teamId}/rules")
+    public ResponseEntity<Void> removeTeamRule(
+        @PathVariable UUID seasonId,
+        @PathVariable UUID teamId
+    ) {
+        service.deleteTeamRule(seasonId, teamId);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/games/{gameId}/confirm")

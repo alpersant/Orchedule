@@ -41,7 +41,8 @@ String ruleDescription(String code) => switch (code) {
       'REST_PERIOD' => 'Cada equipo descansa el tiempo mínimo configurado entre el final de un partido y el siguiente.',
       'MAX_MATCHES_PER_WEEK' => 'Ningún equipo juega más partidos por semana natural que el máximo configurado.',
       'REPETITION_LIMIT' => 'Nadie juega tres jornadas seguidas el mismo día de la semana ni a la misma hora.',
-      'PREFERENCE_COMPLIANCE' => 'Los partidos caen en días y horas que ambos equipos aceptan.',
+      'PREFERENCE_COMPLIANCE' => 'Las preferencias de días y horas son orientativas: el calendario siempre se genera y '
+          'aquí se listan los partidos que quedan fuera de ellas.',
       'FIELD_OVERLAP' => 'Ningún campo alberga dos partidos a la vez.',
       _ => 'Regla de competición.',
     };
@@ -53,6 +54,9 @@ String ruleStatusLabel(AuditRuleStatus status) => switch (status) {
     };
 
 String ruleSummary(AuditRuleResult rule) => switch (rule.status) {
+      AuditRuleStatus.pass when rule.code == 'PREFERENCE_COMPLIANCE' && rule.violationCount > 0 =>
+        'Informativo · ${rule.violationCount} ${rule.violationCount == 1 ? 'caso' : 'casos'} '
+            'fuera de preferencias de ${rule.checked} comprobaciones',
       AuditRuleStatus.pass => 'Cumple · ${rule.checked} comprobaciones',
       AuditRuleStatus.fail =>
         'Incumple · ${rule.violationCount} ${rule.violationCount == 1 ? 'incumplimiento' : 'incumplimientos'}'

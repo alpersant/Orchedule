@@ -14,5 +14,14 @@ public final class PlanningData {
     public record History(UUID team,Instant at,int number){}
     public record Counts(int total,int dates,int compatible,int rotation,int free){}
     public record Issue(String code,String detail,Counts counts){}
-    public record Options(Map<UUID,List<PartialPlanningEngine.Slot>> candidates,Map<UUID,Issue> issues,Map<UUID,Counts> counts){}
+    /**
+     * {@code candidates} respects every preference and the rotation limit; {@code relaxed} keeps only the hard
+     * constraints (open fields, valid dates, bookings, and blocks), ordered by how fair each slot is.
+     */
+    public record Options(Map<UUID,List<PartialPlanningEngine.Slot>> candidates,Map<UUID,Issue> issues,Map<UUID,Counts> counts,
+                          Map<UUID,List<PartialPlanningEngine.Slot>> relaxed){
+        public Options(Map<UUID,List<PartialPlanningEngine.Slot>> candidates,Map<UUID,Issue> issues,Map<UUID,Counts> counts){
+            this(candidates,issues,counts,candidates);
+        }
+    }
 }

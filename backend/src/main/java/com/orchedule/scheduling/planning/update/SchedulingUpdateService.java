@@ -5,16 +5,23 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orchedule.scheduling.planning.update.SchedulingUpdateModels.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+
+import static com.orchedule.scheduling.planning.update.SchedulingUpdateModels.MAX_MATCHES_PER_WEEK;
+import static com.orchedule.scheduling.planning.update.SchedulingUpdateModels.MAX_REST_HOURS;
 
 @Service
 public class SchedulingUpdateService {
+    private static final Set<String> MANAGER_AUTHORITIES = Set.of("ROLE_ADMIN", "ROLE_ORGANIZER");
+
     private final SchedulingUpdateRepository repository;
     private final SchedulingRuleValidator validator;
     private final com.orchedule.scheduling.planning.partial.GameAssignmentService assignments;
@@ -36,6 +43,20 @@ public class SchedulingUpdateService {
         return repository.seasonRules(seasonId);
     }
 
+    /** Season defaults and the effective rule of each participant, with a flag telling who can edit. */
+    @Transactional(readOnly = true)
+    @PreAuthorize("isAuthenticated()")
+    public RulesOverview rulesOverview(UUID seasonId) {
+        var defaults = repository.seasonRules(seasonId);
+        return new RulesOverview(
+            seasonId,
+            defaults.defaultMinRestHours(),
+            defaults.defaultMaxMatchesPerWeek(),
+            canManage(),
+            repository.participantRules(seasonId, defaults)
+        );
+    }
+
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'ORGANIZER')")
     public SeasonRules updateSeasonRules(UUID seasonId, UpdateSeasonRulesRequest request) {
@@ -51,10 +72,24 @@ public class SchedulingUpdateService {
     @PreAuthorize("hasAnyRole('ADMIN', 'ORGANIZER')")
     public TeamRule saveTeamRule(UUID seasonId, UUID teamId, UpdateTeamRuleRequest request) {
         validate(request.minRestHours(), request.maxMatchesPerWeek());
+        requireParticipant(seasonId, teamId);
+        var previous = repository.teamRule(seasonId, teamId).orElse(null);
         var updated = repository.saveTeamRule(seasonId, teamId, request);
         history(seasonId, null, "SAVE_TEAM_RULE", "Guardar regla de equipo",
-            "SUCCESS", "Regla específica guardada para el equipo", null, updated);
+            "SUCCESS", "Regla específica guardada para el equipo", previous, updated);
         return updated;
+    }
+
+    /** Removes a team's exception; the team follows the season defaults again. */
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN', 'ORGANIZER')")
+    public void deleteTeamRule(UUID seasonId, UUID teamId) {
+        var previous = repository.teamRule(seasonId, teamId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Este equipo no tiene una excepción de reglas."));
+        repository.deleteTeamRule(seasonId, teamId);
+        history(seasonId, null, "REMOVE_TEAM_RULE", "Quitar regla de equipo",
+            "SUCCESS", "El equipo vuelve a usar las reglas de la temporada", previous, null);
     }
 
     @Transactional
@@ -121,13 +156,41 @@ public class SchedulingUpdateService {
         return repository.history(seasonId, 200);
     }
 
+    /** Both limits are optional, but at least one must come, and each one must be inside its range. */
     private void validate(Integer rest, Integer week) {
-        if (rest != null && rest < 0) {
-            throw new IllegalArgumentException("Rest hours cannot be negative");
+        if (rest == null && week == null) {
+            throw badRequest("Indica al menos un valor para las reglas.");
         }
-        if (week != null && week < 1) {
-            throw new IllegalArgumentException("Matches per week must be at least 1");
+        if (rest != null && (rest < 0 || rest > MAX_REST_HOURS)) {
+            throw badRequest("El descanso mínimo debe estar entre 0 y " + MAX_REST_HOURS + " horas.");
         }
+        if (week != null && (week < 1 || week > MAX_MATCHES_PER_WEEK)) {
+            throw badRequest("El máximo de partidos por semana debe estar entre 1 y " + MAX_MATCHES_PER_WEEK + ".");
+        }
+    }
+
+    private void requireParticipant(UUID seasonId, UUID teamId) {
+        if (!repository.isParticipant(seasonId, teamId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "El equipo no participa en el calendario de esta temporada.");
+        }
+    }
+
+    private static ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private boolean canManage() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return false;
+        }
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
+            if (MANAGER_AUTHORITIES.contains(authority.getAuthority())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private UUID requireSeason(UUID gameId) {
@@ -167,4 +230,3 @@ public class SchedulingUpdateService {
         return value == null ? null : objectMapper.valueToTree(value);
     }
 }
-
