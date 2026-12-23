@@ -127,6 +127,9 @@ class SchedulesPage extends ConsumerWidget {
                         case 'readiness':
                           context.push('/seasons/${season.id}/readiness');
                           break;
+                        case 'rules':
+                          context.push('/seasons/${season.id}/rules');
+                          break;
                         case 'audit':
                           context.go(
                             Uri(
@@ -143,7 +146,7 @@ class SchedulesPage extends ConsumerWidget {
                         child: Row(
                           children: [
                             Icon(Icons.event_note_outlined),
-                            SizedBox(width: 12),
+                            SizedBox(width: 8),
                             Flexible(child: Text('Abrir calendario')),
                           ],
                         ),
@@ -153,8 +156,18 @@ class SchedulesPage extends ConsumerWidget {
                         child: Row(
                           children: [
                             Icon(Icons.stadium_outlined),
-                            SizedBox(width: 12),
+                            SizedBox(width: 8),
                             Flexible(child: Text('Disponibilidad semanal')),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'rules',
+                        child: Row(
+                          children: [
+                            Icon(Icons.rule_folder_outlined),
+                            SizedBox(width: 12),
+                            Flexible(child: Text('Reglas de la temporada')),
                           ],
                         ),
                       ),
@@ -164,7 +177,7 @@ class SchedulesPage extends ConsumerWidget {
                           child: Row(
                             children: [
                               Icon(Icons.rule),
-                              SizedBox(width: 12),
+                              SizedBox(width: 8),
                               Flexible(child: Text('Preparar jornada')),
                             ],
                           ),
@@ -174,7 +187,7 @@ class SchedulesPage extends ConsumerWidget {
                         child: Row(
                           children: [
                             Icon(Icons.fact_check_outlined),
-                            SizedBox(width: 12),
+                            SizedBox(width: 8),
                             Flexible(child: Text('Ver auditoría')),
                           ],
                         ),

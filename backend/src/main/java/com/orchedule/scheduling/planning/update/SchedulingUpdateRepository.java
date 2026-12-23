@@ -2,11 +2,13 @@ package com.orchedule.scheduling.planning.update;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.orchedule.scheduling.planning.update.SchedulingUpdateModels.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import java.time.ZoneOffset;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -33,7 +35,8 @@ public class SchedulingUpdateRepository {
             """, Map.of("seasonId", seasonId));
 
         if (rows.isEmpty()) {
-            throw new IllegalArgumentException("Season has no planning calendar");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "La temporada todavía no tiene calendario.");
         }
 
         var row = rows.getFirst();
@@ -111,6 +114,57 @@ public class SchedulingUpdateRepository {
                 ((Number) Objects.requireNonNull(row.get("min_rest_hours"))).intValue(),
                 ((Number) Objects.requireNonNull(row.get("max_matches_per_week"))).intValue()
         ));
+    }
+
+    /** Participants of the season with their effective rule: the team's own one, or the season default. */
+    @Transactional(readOnly = true)
+    public List<TeamRuleEntry> participantRules(UUID seasonId, SeasonRules defaults) {
+        return db.queryForList("""
+            SELECT t.id AS team_id, t.name AS team_name,
+                   r.min_rest_hours, r.max_matches_per_week
+              FROM fixture_participant p
+              JOIN team t ON t.id = p.team_id
+              LEFT JOIN fixture_team_rule r
+                ON r.season_id = p.season_id AND r.team_id = p.team_id
+             WHERE p.season_id = :seasonId
+             ORDER BY t.name, t.id
+            """, Map.of("seasonId", seasonId))
+                .stream()
+                .map(row -> {
+                    boolean overridden = row.get("min_rest_hours") != null;
+                    return new TeamRuleEntry(
+                            UUID.fromString(Objects.requireNonNull(row.get("team_id")).toString()),
+                            (String) row.get("team_name"),
+                            overridden
+                                    ? ((Number) row.get("min_rest_hours")).intValue()
+                                    : defaults.defaultMinRestHours(),
+                            overridden
+                                    ? ((Number) row.get("max_matches_per_week")).intValue()
+                                    : defaults.defaultMaxMatchesPerWeek(),
+                            overridden
+                    );
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isParticipant(UUID seasonId, UUID teamId) {
+        Boolean exists = db.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM fixture_participant
+                 WHERE season_id = :seasonId AND team_id = :teamId
+            )
+            """, Map.of("seasonId", seasonId, "teamId", teamId), Boolean.class);
+
+        return Boolean.TRUE.equals(exists);
+    }
+
+    @Transactional
+    public int deleteTeamRule(UUID seasonId, UUID teamId) {
+        return db.update("""
+            DELETE FROM fixture_team_rule
+             WHERE season_id = :seasonId AND team_id = :teamId
+            """, Map.of("seasonId", seasonId, "teamId", teamId));
     }
 
     @Transactional(readOnly = true)

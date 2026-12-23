@@ -39,6 +39,19 @@ public final class PartialPlanningEngine {
         return new Result(Map.copyOf(search.best),Set.copyOf(pending),search.limited&&!search.optimal,
             search.optimal||!search.limited,search.nodes);
     }
+    /**
+     * Solves in two passes. The first pass only uses slots that respect every preference, which keeps as many
+     * games as possible inside their teams' options. The second pass places the games still pending using the
+     * relaxed slots (fairest first) without moving anything the first pass assigned.
+     */
+    public Result solveWithFallback(List<Game> games,Map<UUID,List<Slot>> strict,Map<UUID,List<Slot>> relaxed,
+                                    Map<UUID,Slot> fixed,int duration,int maxNodes,long budgetNanos){
+        Result first=solve(games,strict,fixed,duration,maxNodes,budgetNanos);
+        if(first.pending().isEmpty())return first;
+        Result second=solve(games,relaxed,new LinkedHashMap<>(first.assigned()),duration,maxNodes,budgetNanos);
+        return new Result(second.assigned(),second.pending(),first.searchLimited()||second.searchLimited(),
+            first.cardinalityOptimal()&&second.cardinalityOptimal(),first.exploredNodes()+second.exploredNodes());
+    }
     private static boolean conflict(UUID a,Slot x,UUID b,Slot y,Map<UUID,Game> games,int minutes){
         boolean overlaps=x.at().isBefore(y.at().plusSeconds(minutes*60L))&&y.at().isBefore(x.at().plusSeconds(minutes*60L));
         if(!overlaps)return false;

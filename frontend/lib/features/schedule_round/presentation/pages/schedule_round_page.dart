@@ -11,6 +11,7 @@ import '../../../planning/presentation/weekly_fields_panel.dart';
 import '../../../planning/presentation/round_plan_summary.dart';
 import '../../../planning/presentation/planning_audit_tile.dart';
 import '../../../planning/presentation/planning_game_card.dart';
+import '../../../planning/presentation/generate_calendar_card.dart';
 
 final _weekAvailability=FutureProvider.autoDispose.family<List<Map<String,dynamic>>,({String season,int week})>((ref,key)=>ref.watch(planningApiProvider).availability(key.season,key.week));
 class ScheduleRoundPage extends ConsumerStatefulWidget {
@@ -188,7 +189,13 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
     final games=plan.games.where((g)=>g.round==round.number&&'${g.home} ${g.away} ${g.field??''}'.toLowerCase().contains(filter.toLowerCase())).toList();
     const later=false;
     final old=plan.legacy.where((r)=>r['week_number']==round.week&&r['status']!='CANCELLED').toList();
-    return [selector(plan,round,busy),const SizedBox(height:16),Wrap(spacing:12,crossAxisAlignment:WrapCrossAlignment.center,children:[Chip(label:Text(round.label)),Text('Semana ${round.week} · ${planningWeekRange(plan,round.week)}')]),
+    return [
+      if(plan.canManage)...[
+        GenerateCalendarCard(seasonId:widget.seasonId,canManage:plan.canManage,
+          onFinished:()=>ref.read(planningControllerProvider(widget.seasonId).notifier).load()),
+        const SizedBox(height:16),
+      ],
+      selector(plan,round,busy),const SizedBox(height:16),Wrap(spacing:12,crossAxisAlignment:WrapCrossAlignment.center,children:[Chip(label:Text(round.label)),Text('Semana ${round.week} · ${planningWeekRange(plan,round.week)}')]),
       if(old.isNotEmpty)Card(child:ListTile(title:const Text('Reservas anteriores activas'),
         trailing:TextButton(onPressed:busy?null:()=>oldReservations(plan,old.first),child:const Text('Revisar')))),
       RoundPlanSummary(round:round,busy:busy,canManage:plan.canManage,
@@ -197,7 +204,7 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
       if(number<plan.rounds.length)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(
         onPressed:busy?null:()=>switchRound(number+1),icon:const Icon(Icons.arrow_forward),label:const Text('Continuar a la siguiente jornada'))),
       if(round.byeName!=null)Card(child:ListTile(leading:const Icon(Icons.hotel_outlined),title:Text('Descansa: ${round.byeName}'),subtitle:const Text('No tiene partido en esta jornada.'))),
-      const SizedBox(height:20),Row(children:[Expanded(child:Text('Partidos de la jornada',style:Theme.of(context).textTheme.titleLarge)),
+      const SizedBox(height:20),Row(children:[Expanded(child:Text(plan.games.any((g)=>g.round==round.number&&g.outsidePreferences)?'Partidos de la jornada · ${plan.games.where((g)=>g.round==round.number&&g.outsidePreferences).length} fuera de preferencias':'Partidos de la jornada',style:Theme.of(context).textTheme.titleLarge)),
         if(plan.canManage&&round.status!='CANCELLED')PopupMenuButton<String>(enabled:!busy&&!later,tooltip:'Más acciones',onSelected:(v)=>act(round,v),itemBuilder:(_)=>[
           if(round.status=='DRAFT')const PopupMenuItem(value:'regenerate',child:Text('Recalcular horarios')),const PopupMenuItem(value:'cancel',child:Text('Cancelar jornada'))])]),
       const SizedBox(height:12),TextField(key:ValueKey('filter-$number'),onChanged:(v)=>setState(()=>filter=v),decoration:const InputDecoration(labelText:'Buscar equipo o campo',prefixIcon:Icon(Icons.search),border:OutlineInputBorder())),
@@ -214,7 +221,8 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
           hasStart:g.localStart!=null,hasField:g.fieldId!=null,busy:busy,
           when:g.localStart==null?null:'${planningDay(g.localStart!)} ${planningDate(g.localStart!)} · ${planningHour(g.localStart!)}',
           where:g.field==null?null:'${g.field} · ${g.venue??''}',
-          notes:notes,
+          notes:[...notes,if(g.preferenceNote!=null)g.preferenceNote!],
+          outsidePreferences:g.outsidePreferences,
           editLabel:g.localStart==null?'Asignar fecha y hora':'Editar fecha / elegir campo',
           pendingLabel:g.deferred?'Retomar partido':'Dejar pendiente y continuar',
           onEdit:manage&&!g.confirmed?()=>editAssignment(plan,round,g):null,

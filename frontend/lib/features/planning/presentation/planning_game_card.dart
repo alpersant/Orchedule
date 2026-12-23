@@ -16,6 +16,7 @@ class PlanningGameCard extends StatelessWidget {
     required this.hasStart,
     required this.hasField,
     required this.busy,
+    this.outsidePreferences = false,
     this.when,
     this.where,
     this.notes = const <String>[],
@@ -36,6 +37,9 @@ class PlanningGameCard extends StatelessWidget {
   final bool hasStart;
   final bool hasField;
   final bool busy;
+
+  /// The slot is outside the days or hours chosen by at least one team. Shown as data, never as an error.
+  final bool outsidePreferences;
 
   /// Day, date, and hour already formatted for the user, for example "Sábado 12/09 · 18:00".
   final String? when;
@@ -124,7 +128,19 @@ class PlanningGameCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            AppStatusChip(label: status.label, icon: status.icon, tone: status.tone),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                AppStatusChip(label: status.label, icon: status.icon, tone: status.tone),
+                if (outsidePreferences)
+                  const AppStatusChip(
+                    label: 'Fuera de preferencias',
+                    icon: Icons.tune,
+                    tone: AppTone.warning,
+                  ),
+              ],
+            ),
             if (when != null || where != null) ...[
               const SizedBox(height: 10),
               Wrap(

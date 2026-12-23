@@ -309,6 +309,9 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
             case 'availability':
               _openAvailability(season);
               break;
+            case 'rules':
+              context.push('/seasons/${season.id}/rules');
+              break;
             case 'schedule':
               context.pushNamed('season-schedule', pathParameters: {'seasonId': season.id});
               break;
@@ -329,6 +332,7 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
         itemBuilder: (_) => [
           const PopupMenuItem(value: 'edit', child: Text('Editar')),
           const PopupMenuItem(value: 'availability', child: Text('Disponibilidad semanal')),
+          const PopupMenuItem(value: 'rules', child: Text('Reglas de la temporada')),
           if (season.status == SeasonStatus.active)
             const PopupMenuItem(value: 'readiness', child: Text('Preparar jornada')),
           if (season.status != SeasonStatus.closed &&

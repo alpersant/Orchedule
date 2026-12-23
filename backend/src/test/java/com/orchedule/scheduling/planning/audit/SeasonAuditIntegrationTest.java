@@ -142,7 +142,7 @@ class SeasonAuditIntegrationTest extends AbstractPostgresIntegrationTest {
         AuditReport report = service.audit(season, false);
 
         RuleResult preferences = rule(report, PreferenceComplianceRule.CODE);
-        assertThat(preferences.status()).isEqualTo(RuleStatus.FAIL);
+        assertThat(preferences.status()).isEqualTo(RuleStatus.PASS);
         assertThat(preferences.violationCount()).isEqualTo(2);
     }
 

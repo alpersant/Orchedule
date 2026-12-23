@@ -45,7 +45,7 @@ public class PartialRoundService {
             if(repo.earlierIncomplete(r))throw conflict("Puedes preparar esta jornada, pero antes de publicarla debes completar y confirmar las anteriores para revalidar la rotación.");
             Options options=resolver.resolve(r,games);Map<UUID,PartialPlanningEngine.Slot> fixed=new LinkedHashMap<>();
             for(Game g:games){
-                var slot=matching(options.candidates().getOrDefault(g.id(),List.of()),g);
+                var slot=matching(options.relaxed().getOrDefault(g.id(),List.of()),g);
                 if(slot==null)throw conflict("El horario de "+g.homeName()+" — "+g.awayName()+" ya no es válido. Usa Resolver o revisar horarios para obtener el diagnóstico y conservar las asignaciones que sigan siendo válidas.");
                 fixed.put(g.id(),slot);
             }
@@ -62,6 +62,7 @@ public class PartialRoundService {
         }
         Options options=resolver.resolve(r,games);
         Map<UUID,List<PartialPlanningEngine.Slot>> candidates=new LinkedHashMap<>(options.candidates());
+        Map<UUID,List<PartialPlanningEngine.Slot>> relaxed=new LinkedHashMap<>(options.relaxed());
         Map<UUID,PartialPlanningEngine.Slot> fixed=new LinkedHashMap<>();Map<UUID,Issue> invalid=new HashMap<>();
         boolean reorganize=action.equals("regenerate");
         for(Game g:games)if(repo.isIndividuallyConfirmed(g.id()) || repo.isManual(g.id())){
@@ -70,15 +71,15 @@ public class PartialRoundService {
             fixed.put(g.id(),preserved);
         }
         if(!reorganize)for(Game g:games)if(!fixed.containsKey(g.id())&&g.at()!=null&&g.field()!=null){
-            var slot=matching(candidates.getOrDefault(g.id(),List.of()),g);
+            var slot=matching(relaxed.getOrDefault(g.id(),List.of()),g);
             if(slot!=null)fixed.put(g.id(),slot);
             else{
                 // Do not silently move an existing reservation after a configuration change.
-                candidates.put(g.id(),List.of());
+                candidates.put(g.id(),List.of());relaxed.put(g.id(),List.of());
                 invalid.put(g.id(),new Issue("PREVIOUS_ASSIGNMENT_INVALID","El horario guardado dejó de ser válido y ahora queda pendiente. No se ha movido a otro horario silenciosamente. Revisa sus condiciones y vuelve a resolver pendientes o recalcula el borrador completo.",options.counts().get(g.id())));
             }
         }
-        var result=new PartialPlanningEngine().solve(games.stream().map(Game::engine).toList(),candidates,fixed,r.duration(),maxNodes,budgetNanos);
+        var result=new PartialPlanningEngine().solveWithFallback(games.stream().map(Game::engine).toList(),candidates,relaxed,fixed,r.duration(),maxNodes,budgetNanos);
         Map<UUID,Issue> issues=new LinkedHashMap<>();
         for(UUID id:result.pending()){
             Issue issue=invalid.get(id);if(issue==null)issue=options.issues().get(id);

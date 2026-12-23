@@ -177,10 +177,12 @@ class AuditRulesTest {
 
             RuleResult result = rule.evaluate(input);
 
-            assertThat(result.status()).isEqualTo(RuleStatus.FAIL);
+            // Preferences are soft: the case is reported but the rule never fails.
+            assertThat(result.status()).isEqualTo(RuleStatus.PASS);
+            assertThat(result.violationCount()).isEqualTo(1);
             assertThat(result.checked()).isEqualTo(1);
             assertThat(result.violations().getFirst().teamId()).isEqualTo(TEAM_A);
-            assertThat(result.notes()).hasSize(1);
+            assertThat(result.notes()).hasSize(3);
         }
 
         @Test

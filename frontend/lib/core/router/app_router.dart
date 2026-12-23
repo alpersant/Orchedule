@@ -12,6 +12,7 @@ import '../../features/data_import/presentation/import_page.dart';
 import '../../features/field_weekly_availability/presentation/pages/field_weekly_availability_page.dart';
 import '../../features/schedule_readiness/presentation/pages/round_readiness_page.dart';
 import '../../features/schedules/presentation/schedules_page.dart';
+import '../../features/season_rules/presentation/season_rules_page.dart';
 import '../../features/seasons/presentation/seasons_page.dart';
 import '../../features/teams/presentation/teams_page.dart';
 import '../../features/venues/presentation/venues_page.dart';
@@ -134,6 +135,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
           return RoundReadinessPage(seasonId: seasonId);
         },
+      ),
+
+      GoRoute(
+        path: '/seasons/:seasonId/rules',
+        name: 'season-rules',
+        builder: (context, state) => SeasonRulesPage(seasonId: state.pathParameters['seasonId']!),
       ),
     ],
   );

@@ -19,6 +19,8 @@ public class GameAssignmentService {
     private final NamedParameterJdbcTemplate db;
     private final PartialPlanningRepository repo;
     private final PartialSlotResolver resolver;
+    /** Rotation is a soft preference: repeats are reported by the audit instead of blocking an assignment. */
+    private static final boolean ENFORCE_ROTATION = false;
     private final SeasonContextPort seasons;
 
     public GameAssignmentService(NamedParameterJdbcTemplate db, PartialPlanningRepository repo,
@@ -109,6 +111,15 @@ public class GameAssignmentService {
     }
 
     private void validate(State s, Instant at, UUID field) {
+        validate(s, at, field, true);
+    }
+
+    /**
+     * Minimum rest and the weekly limit are enforced only for games the organizer edits by hand. A generated
+     * calendar has one game per team and week, so confirming it does not re-check them; the audit still
+     * reports any case that does not meet them.
+     */
+    private void validate(State s, Instant at, UUID field, boolean enforceTeamRules) {
         Round r = s.round();
         Game g = s.game();
         ZonedDateTime local = at.atZone(r.zone());
@@ -137,7 +148,7 @@ public class GameAssignmentService {
             Preferences p = profiles.get(id);
             if (p == null || !p.valid() || !p.days().contains(local.getDayOfWeek())
                     || !p.hours().contains(local.toLocalTime())) {
-                throw conflict("La fecha y hora no respetan las preferencias o exclusiones de ambos equipos.");
+                continue; // Preferences are soft: the game is flagged as outside preferences, not rejected.
             }
         }
 
@@ -192,7 +203,7 @@ public class GameAssignmentService {
                         ? Duration.between(otherAt.plusSeconds(duration * 60L), at)
                         : Duration.between(at.plusSeconds(r.duration() * 60L), otherAt);
 
-                if (gap.compareTo(Duration.ofHours(rest)) < 0) {
+                if (enforceTeamRules && gap.compareTo(Duration.ofHours(rest)) < 0) {
                     throw conflict("Descanso insuficiente para "
                             + (id.equals(g.home()) ? g.homeName() : g.awayName())
                             + ": se requieren " + rest + " horas desde el final del partido anterior.");
@@ -209,7 +220,7 @@ public class GameAssignmentService {
                 }
             }
 
-            if (weekly >= maximum) {
+            if (enforceTeamRules && weekly >= maximum) {
                 throw conflict("Se supera el máximo de " + maximum
                         + " partidos por semana para uno de los equipos.");
             }
@@ -219,7 +230,7 @@ public class GameAssignmentService {
 
             for (int i = 0; i + 2 < rotation.size(); i++) {
                 var triple = rotation.subList(i, i + 3);
-                if (triple.stream().noneMatch(e -> e.getKey().intValue() == r.number())) {
+                if (!ENFORCE_ROTATION || triple.stream().noneMatch(e -> e.getKey().intValue() == r.number())) {
                     continue;
                 }
 
@@ -263,12 +274,12 @@ public class GameAssignmentService {
 
         if (field != null) {
             Options options = resolver.resolve(r, List.of(g));
-            boolean found = options.candidates().getOrDefault(g.id(), List.of()).stream()
+            boolean found = options.relaxed().getOrDefault(g.id(), List.of()).stream()
                     .anyMatch(x -> x.field().equals(field) && x.at().equals(at));
 
             if (!found) {
-                throw conflict("El campo no está disponible o la franja no supera apertura, preferencias, "
-                        + "disponibilidad y rotación.");
+                throw conflict("El campo no está disponible o la franja no supera apertura, "
+                        + "disponibilidad y ocupación de equipos y campos.");
             }
         }
     }
@@ -330,7 +341,7 @@ public class GameAssignmentService {
         Options options = resolver.resolve(s.round(), List.of(s.game()));
         Set<UUID> ids = new LinkedHashSet<>();
 
-        for (var slot : options.candidates().getOrDefault(id, List.of())) {
+        for (var slot : options.relaxed().getOrDefault(id, List.of())) {
             if (slot.at().equals(at)) {
                 try {
                     validate(s, at, slot.field());
@@ -364,7 +375,7 @@ public class GameAssignmentService {
             throw conflict("Selecciona fecha, hora y campo antes de confirmar el partido.");
         }
 
-        validate(s, s.game().at(), s.game().field());
+        validate(s, s.game().at(), s.game().field(), Boolean.TRUE.equals(s.row().get("manual_assignment")));
         db.getJdbcTemplate().execute("SELECT set_config('orchedule.fixture_writer','on',true)");
 
         db.update("""
@@ -417,7 +428,7 @@ public class GameAssignmentService {
 
     void validateForPublication(Round r, List<Game> games) {
         for (Game g : games) {
-            validate(new State(r, g, Map.of()), g.at(), g.field());
+            validate(new State(r, g, Map.of()), g.at(), g.field(), false);
         }
     }
 

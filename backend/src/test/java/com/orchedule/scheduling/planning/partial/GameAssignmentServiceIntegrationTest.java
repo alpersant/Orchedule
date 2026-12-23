@@ -86,15 +86,33 @@ class GameAssignmentServiceIntegrationTest extends AbstractPostgresIntegrationTe
     }
 
     @Test
-    void assign_rejectsSlotsOutsideTeamPreferences() {
+    void assign_rejectsSlotsWhereTheFieldIsNotOpen() {
         assertThatThrownBy(() -> tx.executeWithoutResult(
                 status -> service.assign(season, gameOne, currentVersion(), MONDAY_19, field)))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
                     assertThat(e.getStatusCode().value()).isEqualTo(409);
-                    assertThat(e.getBody().getDetail()).contains("preferencias");
+                    assertThat(e.getBody().getDetail()).contains("campo");
                 });
 
         assertThat(scheduledAt(gameOne)).isNull();
+    }
+
+    @Test
+    void assign_acceptsASlotOutsideTeamPreferencesBecausePreferencesAreSoft() {
+        UUID competition = db.queryForObject(
+                "SELECT competition_id FROM season WHERE id=:s", Map.of("s", season), UUID.class);
+        UUID restricted = data.team("R", true);
+        data.preference(restricted, competition, "WEDNESDAY", null);
+        data.dayPreference(restricted, competition, DayOfWeek.TUESDAY, "FIRST");
+        data.dayPreference(restricted, competition, DayOfWeek.WEDNESDAY, "FIRST");
+        data.hourPreference(restricted, competition, "19:00", "FIRST");
+        data.hourPreference(restricted, competition, "20:00", "FIRST");
+        UUID outsideGame = data.game(round, data.fullyAvailableTeam(competition, "E"), restricted);
+
+        // Wednesday 19:00 is excluded for the restricted team, but the field is open then.
+        tx.executeWithoutResult(status -> service.assign(season, outsideGame, currentVersion(), "2035-01-03T19:00", field));
+
+        assertThat(scheduledAt(outsideGame)).isNotNull();
     }
 
     @Test
