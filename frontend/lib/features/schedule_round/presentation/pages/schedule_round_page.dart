@@ -11,6 +11,7 @@ import '../../../planning/presentation/weekly_fields_panel.dart';
 import '../../../planning/presentation/round_plan_summary.dart';
 import '../../../planning/presentation/planning_audit_tile.dart';
 import '../../../planning/presentation/planning_game_card.dart';
+import '../../../planning/presentation/generate_calendar_card.dart';
 
 final _weekAvailability=FutureProvider.autoDispose.family<List<Map<String,dynamic>>,({String season,int week})>((ref,key)=>ref.watch(planningApiProvider).availability(key.season,key.week));
 class ScheduleRoundPage extends ConsumerStatefulWidget {
@@ -188,7 +189,13 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
     final games=plan.games.where((g)=>g.round==round.number&&'${g.home} ${g.away} ${g.field??''}'.toLowerCase().contains(filter.toLowerCase())).toList();
     const later=false;
     final old=plan.legacy.where((r)=>r['week_number']==round.week&&r['status']!='CANCELLED').toList();
-    return [selector(plan,round,busy),const SizedBox(height:16),Wrap(spacing:12,crossAxisAlignment:WrapCrossAlignment.center,children:[Chip(label:Text(round.label)),Text('Semana ${round.week} · ${planningWeekRange(plan,round.week)}')]),
+    return [
+      if(plan.canManage)...[
+        GenerateCalendarCard(seasonId:widget.seasonId,canManage:plan.canManage,
+          onFinished:()=>ref.read(planningControllerProvider(widget.seasonId).notifier).load()),
+        const SizedBox(height:16),
+      ],
+      selector(plan,round,busy),const SizedBox(height:16),Wrap(spacing:12,crossAxisAlignment:WrapCrossAlignment.center,children:[Chip(label:Text(round.label)),Text('Semana ${round.week} · ${planningWeekRange(plan,round.week)}')]),
       if(old.isNotEmpty)Card(child:ListTile(title:const Text('Reservas anteriores activas'),
         trailing:TextButton(onPressed:busy?null:()=>oldReservations(plan,old.first),child:const Text('Revisar')))),
       RoundPlanSummary(round:round,busy:busy,canManage:plan.canManage,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../features/planning/presentation/generation_notifier.dart';
 import '../theme/app_colors.dart';
 import 'app_destinations.dart';
 
@@ -90,6 +91,10 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return GenerationNotifier(child: _shell(context, ref));
+  }
+
+  Widget _shell(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final selected = AppDestination.match(currentPath);
 

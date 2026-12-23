@@ -147,7 +147,7 @@ class SchedulesPage extends ConsumerWidget {
                           children: [
                             Icon(Icons.event_note_outlined),
                             SizedBox(width: 8),
-                            Text('Abrir calendario'),
+                            Flexible(child: Text('Abrir calendario')),
                           ],
                         ),
                       ),
@@ -157,7 +157,7 @@ class SchedulesPage extends ConsumerWidget {
                           children: [
                             Icon(Icons.stadium_outlined),
                             SizedBox(width: 8),
-                            Text('Disponibilidad semanal'),
+                            Flexible(child: Text('Disponibilidad semanal')),
                           ],
                         ),
                       ),
@@ -178,7 +178,7 @@ class SchedulesPage extends ConsumerWidget {
                             children: [
                               Icon(Icons.rule),
                               SizedBox(width: 8),
-                              Text('Preparar jornada'),
+                              Flexible(child: Text('Preparar jornada')),
                             ],
                           ),
                         ),
@@ -188,7 +188,7 @@ class SchedulesPage extends ConsumerWidget {
                           children: [
                             Icon(Icons.fact_check_outlined),
                             SizedBox(width: 8),
-                            Text('Ver auditoría'),
+                            Flexible(child: Text('Ver auditoría')),
                           ],
                         ),
                       ),

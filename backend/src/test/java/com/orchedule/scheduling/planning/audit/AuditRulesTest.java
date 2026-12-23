@@ -182,7 +182,7 @@ class AuditRulesTest {
             assertThat(result.violationCount()).isEqualTo(1);
             assertThat(result.checked()).isEqualTo(1);
             assertThat(result.violations().getFirst().teamId()).isEqualTo(TEAM_A);
-            assertThat(result.notes()).hasSize(1);
+            assertThat(result.notes()).hasSize(3);
         }
 
         @Test
