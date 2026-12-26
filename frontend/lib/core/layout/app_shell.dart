@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../features/planning/presentation/generation_notifier.dart';
-import '../theme/app_colors.dart';
 import 'app_destinations.dart';
+import 'season_selector.dart';
 
 /// Window width below which the phone layout (bottom bar) is used.
 const double kCompactBreakpoint = 600;
@@ -17,7 +17,7 @@ const double kExpandedBreakpoint = 1000;
 ///
 /// - Compact (phones): bottom bar with the main destinations plus a "Más" sheet.
 /// - Medium (tablets, small windows): side panel with icons and labels underneath.
-/// - Expanded (desktop, large web windows): side panel grouped by workflow stage.
+/// - Expanded (desktop, large web windows): side panel with the season selector, grouped by workflow stage.
 class AppShell extends ConsumerWidget {
   const AppShell({
     required this.child,
@@ -63,6 +63,10 @@ class AppShell extends ConsumerWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
+                child: SeasonSelector(),
+              ),
               for (final destination in AppDestination.overflow)
                 ListTile(
                   leading: Icon(destination.icon),
@@ -144,7 +148,6 @@ class AppShell extends ConsumerWidget {
             onSelect: (destination) => context.go(destination.path),
             onLogout: () => _logout(context, ref),
           ),
-          const VerticalDivider(width: 1),
           Expanded(child: child),
         ],
       ),
@@ -178,11 +181,12 @@ class _SideNav extends StatelessWidget {
           Semantics(
             header: true,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              padding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
               child: Text(
                 section.title,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
+                      letterSpacing: 0.8,
                     ),
               ),
             ),
@@ -205,28 +209,36 @@ class _SideNav extends StatelessWidget {
     return Semantics(
       container: true,
       label: 'Navegación principal',
-      child: SizedBox(
-        width: extended ? 272 : 96,
-        child: Material(
+      child: Container(
+        width: extended ? 264 : 96,
+        decoration: BoxDecoration(
           color: scheme.surfaceContainerLow,
-          child: SafeArea(
-            right: false,
-            child: FocusTraversalGroup(
-              child: Column(
-                children: [
-                  _Brand(extended: extended),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      children: children,
-                    ),
+          border: Border(right: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: SafeArea(
+          right: false,
+          child: FocusTraversalGroup(
+            child: Column(
+              children: [
+                _Brand(extended: extended),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(extended ? 12 : 0, 0, extended ? 12 : 0, 8),
+                  child: SeasonSelector(
+                    style: extended ? SeasonSelectorStyle.card : SeasonSelectorStyle.icon,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                    child: _LogoutTile(extended: extended, onTap: onLogout),
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    children: children,
                   ),
-                ],
-              ),
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+                  child: _LogoutTile(extended: extended, onTap: onLogout),
+                ),
+              ],
             ),
           ),
         ),
@@ -245,22 +257,18 @@ class _Brand extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       child: Row(
         mainAxisAlignment:
             extended ? MainAxisAlignment.start : MainAxisAlignment.center,
         children: [
           ExcludeSemantics(
             child: Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: LinearGradient(
-                  colors: [scheme.primary, scheme.tertiary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(Icons.event_available, color: scheme.onPrimary),
             ),
@@ -272,10 +280,10 @@ class _Brand extends StatelessWidget {
                 header: true,
                 child: Text(
                   'Orchedule',
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                 ),
               ),
@@ -303,38 +311,26 @@ class _NavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = AppColors.of(context).accent(destination.accent);
-    final foreground = selected ? scheme.onSecondaryContainer : scheme.onSurface;
+    final iconColor = selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final textColor = selected ? scheme.onPrimaryContainer : scheme.onSurface;
+    final weight = selected ? FontWeight.w600 : FontWeight.w500;
     final icon = Icon(
       selected ? destination.selectedIcon : destination.icon,
-      color: foreground,
+      color: iconColor,
+      size: 22,
     );
 
     final content = extended
         ? Row(
             children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: accent.container,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    selected ? destination.selectedIcon : destination.icon,
-                    color: accent.onContainer,
-                    size: 20,
-                  ),
-                ),
-              ),
+              icon,
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   destination.label,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: foreground,
-                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                        color: textColor,
+                        fontWeight: weight,
                       ),
                 ),
               ),
@@ -351,8 +347,8 @@ class _NavTile extends StatelessWidget {
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: foreground,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: textColor,
+                      fontWeight: weight,
                     ),
               ),
             ],
@@ -367,17 +363,17 @@ class _NavTile extends StatelessWidget {
         excludeSemantics: true,
         onTap: onTap,
         child: Material(
-          color: selected ? scheme.secondaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          color: selected ? scheme.primaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(minHeight: 48),
               child: Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: extended ? 12 : 4,
-                  vertical: extended ? 8 : 10,
+                  vertical: extended ? 10 : 8,
                 ),
                 child: content,
               ),
