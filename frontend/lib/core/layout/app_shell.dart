@@ -183,7 +183,7 @@ class _SideNav extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
               child: Text(
-                section.title.toUpperCase(),
+                section.title,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                       letterSpacing: 0.8,

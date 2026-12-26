@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../data/dashboard_summary.dart';
+import 'season_overview_section.dart';
 
 /// Home screen: where the user is, what to do next, and shortcuts to the main areas.
 class DashboardPage extends ConsumerWidget {
@@ -39,6 +40,8 @@ class DashboardPage extends ConsumerWidget {
                 children: [
                   _Hero(greeting: _greeting()),
                   const SizedBox(height: 16),
+                  const SeasonOverviewSection(),
+                  const SizedBox(height: 8),
                   if (summary.isLoading) const LinearProgressIndicator(),
                   if (summary.hasError || (data?.hasFailures ?? false))
                     _LoadWarning(onRetry: () => ref.invalidate(dashboardSummaryProvider)),
