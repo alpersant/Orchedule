@@ -11,6 +11,7 @@ import '../../../planning/presentation/weekly_fields_panel.dart';
 import '../../../planning/presentation/round_plan_summary.dart';
 import '../../../planning/presentation/planning_audit_tile.dart';
 import '../../../planning/presentation/planning_game_card.dart';
+import '../../../planning/presentation/round_games_view.dart';
 import '../../../planning/presentation/generate_calendar_card.dart';
 
 final _weekAvailability=FutureProvider.autoDispose.family<List<Map<String,dynamic>>,({String season,int week})>((ref,key)=>ref.watch(planningApiProvider).availability(key.season,key.week));
@@ -208,8 +209,8 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
         if(plan.canManage&&round.status!='CANCELLED')PopupMenuButton<String>(enabled:!busy&&!later,tooltip:'Más acciones',onSelected:(v)=>act(round,v),itemBuilder:(_)=>[
           if(round.status=='DRAFT')const PopupMenuItem(value:'regenerate',child:Text('Recalcular horarios')),const PopupMenuItem(value:'cancel',child:Text('Cancelar jornada'))])]),
       const SizedBox(height:12),TextField(key:ValueKey('filter-$number'),onChanged:(v)=>setState(()=>filter=v),decoration:const InputDecoration(labelText:'Buscar equipo o campo',prefixIcon:Icon(Icons.search),border:OutlineInputBorder())),
-      const SizedBox(height:16),if(games.isEmpty)const Text('No hay partidos para esta búsqueda.'),
-      ...games.map((g){
+      const SizedBox(height:16),
+      RoundGamesView(games:games,emptyMessage:'No hay partidos para esta búsqueda.',cardBuilder:(cardContext,g,dismiss){
         final manage=plan.canManage&&round.status!='CANCELLED';
         final notes=<String>[
           if(g.manualAssignment&&!g.confirmed)'Asignación manual: el cálculo automático la conserva.',
@@ -225,11 +226,11 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
           outsidePreferences:g.outsidePreferences,
           editLabel:g.localStart==null?'Asignar fecha y hora':'Editar fecha / elegir campo',
           pendingLabel:g.deferred?'Retomar partido':'Dejar pendiente y continuar',
-          onEdit:manage&&!g.confirmed?()=>editAssignment(plan,round,g):null,
-          onConfirm:manage&&!g.confirmed&&g.scheduled?()=>changeAssignment(plan,round,g,'confirm'):null,
-          onUnconfirm:manage&&g.confirmed?()=>changeAssignment(plan,round,g,'unconfirm'):null,
-          onClear:manage&&!g.confirmed&&(g.localStart!=null||g.manualAssignment)?()=>changeAssignment(plan,round,g,'clear'):null,
-          onPending:manage&&!g.confirmed&&g.localStart==null?()=>setPending(g):null,
+          onEdit:manage&&!g.confirmed?(){dismiss();editAssignment(plan,round,g);}:null,
+          onConfirm:manage&&!g.confirmed&&g.scheduled?(){dismiss();changeAssignment(plan,round,g,'confirm');}:null,
+          onUnconfirm:manage&&g.confirmed?(){dismiss();changeAssignment(plan,round,g,'unconfirm');}:null,
+          onClear:manage&&!g.confirmed&&(g.localStart!=null||g.manualAssignment)?(){dismiss();changeAssignment(plan,round,g,'clear');}:null,
+          onPending:manage&&!g.confirmed&&g.localStart==null?(){dismiss();setPending(g);}:null,
         );
       }),const SizedBox(height:24),
       ExpansionTile(title:const Text('Distribución y registro de cambios'),children:[
