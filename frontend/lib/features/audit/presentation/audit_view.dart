@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'audit_controller.dart';
+import 'audit_heat_section.dart';
 import 'audit_rules_section.dart';
 import 'audit_summary_cards.dart';
 import 'audit_teams_section.dart';
@@ -168,6 +169,8 @@ class _AuditBody extends ConsumerWidget {
         AuditSummaryCards(report: report),
         const SizedBox(height: 24),
         AuditRulesSection(rules: report.rules),
+        const SizedBox(height: 24),
+        AuditHeatSection(report: report),
         const SizedBox(height: 24),
         AuditTeamsSection(report: report),
       ],
