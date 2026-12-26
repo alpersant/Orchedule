@@ -12,7 +12,24 @@ class AccentPair {
   final Color onContainer;
 }
 
-/// Colours that Material's [ColorScheme] does not provide: playful section accents and status colours.
+const List<Color> _lightHeat = [
+  Color(0xFFDBEAFE),
+  Color(0xFF93C5FD),
+  Color(0xFF3B82F6),
+  Color(0xFF1D4ED8),
+  Color(0xFF1E3A8A),
+];
+
+const List<Color> _darkHeat = [
+  Color(0xFF172554),
+  Color(0xFF1E40AF),
+  Color(0xFF2563EB),
+  Color(0xFF60A5FA),
+  Color(0xFFBFDBFE),
+];
+
+/// Colours that Material's [ColorScheme] does not provide: section accents, status colours and the
+/// five-step "heat" scale used by the fairness heatmap.
 ///
 /// Colour is never the only signal: every use must also carry an icon or a text label.
 @immutable
@@ -22,6 +39,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.success,
     required this.warning,
     required this.info,
+    this.heatScale = _lightHeat,
   });
 
   final Map<AppAccent, AccentPair> accents;
@@ -29,32 +47,37 @@ class AppColors extends ThemeExtension<AppColors> {
   final AccentPair warning;
   final AccentPair info;
 
+  /// Five steps from "fewer" (1) to "more" (5).
+  final List<Color> heatScale;
+
   static const AppColors light = AppColors(
     accents: {
-      AppAccent.violet: AccentPair(Color(0xFFE9DDFF), Color(0xFF22005D)),
-      AppAccent.teal: AccentPair(Color(0xFFBDF0E6), Color(0xFF00201B)),
-      AppAccent.orange: AccentPair(Color(0xFFFFDCC2), Color(0xFF3A1A00)),
-      AppAccent.pink: AccentPair(Color(0xFFFFD8EA), Color(0xFF3E001D)),
-      AppAccent.blue: AccentPair(Color(0xFFD3E4FF), Color(0xFF001C3A)),
-      AppAccent.green: AccentPair(Color(0xFFC5F0C0), Color(0xFF002106)),
+      AppAccent.violet: AccentPair(Color(0xFFE0E7FF), Color(0xFF1E1B4B)),
+      AppAccent.teal: AccentPair(Color(0xFFCCFBF1), Color(0xFF042F2E)),
+      AppAccent.orange: AccentPair(Color(0xFFFFEDD5), Color(0xFF431407)),
+      AppAccent.pink: AccentPair(Color(0xFFFCE7F3), Color(0xFF500724)),
+      AppAccent.blue: AccentPair(Color(0xFFDBEAFE), Color(0xFF172554)),
+      AppAccent.green: AccentPair(Color(0xFFDCFCE7), Color(0xFF052E16)),
     },
-    success: AccentPair(Color(0xFFC8F0CF), Color(0xFF00210B)),
-    warning: AccentPair(Color(0xFFFFE08A), Color(0xFF3A2A00)),
-    info: AccentPair(Color(0xFFD3E4FF), Color(0xFF001C3A)),
+    success: AccentPair(Color(0xFFDCFCE7), Color(0xFF052E16)),
+    warning: AccentPair(Color(0xFFFEF3C7), Color(0xFF451A03)),
+    info: AccentPair(Color(0xFFDBEAFE), Color(0xFF172554)),
+    heatScale: _lightHeat,
   );
 
   static const AppColors dark = AppColors(
     accents: {
-      AppAccent.violet: AccentPair(Color(0xFF4F378B), Color(0xFFEADDFF)),
-      AppAccent.teal: AccentPair(Color(0xFF00504A), Color(0xFFA4F1E6)),
-      AppAccent.orange: AccentPair(Color(0xFF6B3A00), Color(0xFFFFDCC2)),
-      AppAccent.pink: AccentPair(Color(0xFF7A2A52), Color(0xFFFFD8EA)),
-      AppAccent.blue: AccentPair(Color(0xFF1F4E85), Color(0xFFD3E4FF)),
-      AppAccent.green: AccentPair(Color(0xFF1E5A2A), Color(0xFFC5F0C0)),
+      AppAccent.violet: AccentPair(Color(0xFF312E81), Color(0xFFE0E7FF)),
+      AppAccent.teal: AccentPair(Color(0xFF134E4A), Color(0xFFCCFBF1)),
+      AppAccent.orange: AccentPair(Color(0xFF7C2D12), Color(0xFFFFEDD5)),
+      AppAccent.pink: AccentPair(Color(0xFF831843), Color(0xFFFCE7F3)),
+      AppAccent.blue: AccentPair(Color(0xFF1E3A8A), Color(0xFFDBEAFE)),
+      AppAccent.green: AccentPair(Color(0xFF14532D), Color(0xFFDCFCE7)),
     },
-    success: AccentPair(Color(0xFF1E5A2A), Color(0xFFC8F0CF)),
-    warning: AccentPair(Color(0xFF6B5200), Color(0xFFFFE08A)),
-    info: AccentPair(Color(0xFF1F4E85), Color(0xFFD3E4FF)),
+    success: AccentPair(Color(0xFF14532D), Color(0xFFDCFCE7)),
+    warning: AccentPair(Color(0xFF78350F), Color(0xFFFEF3C7)),
+    info: AccentPair(Color(0xFF1E3A8A), Color(0xFFDBEAFE)),
+    heatScale: _darkHeat,
   );
 
   /// Returns the extension of the current theme, falling back to the light palette in plain themes.
@@ -66,18 +89,41 @@ class AppColors extends ThemeExtension<AppColors> {
 
   AccentPair accent(AppAccent accent) => accents[accent]!;
 
+  /// Background of a heat step, from 1 (fewer) to 5 (more).
+  Color heatColor(int level) => heatScale[_heatIndex(level)];
+
+  /// Text colour with the best contrast on the given heat step.
+  Color onHeat(int level) {
+    final background = heatColor(level);
+    const ink = Color(0xFF0F172A);
+    const paper = Color(0xFFFFFFFF);
+    return _contrast(background, ink) >= _contrast(background, paper) ? ink : paper;
+  }
+
+  static int _heatIndex(int level) => (level < 1 ? 1 : (level > 5 ? 5 : level)) - 1;
+
+  static double _contrast(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
   @override
   AppColors copyWith({
     Map<AppAccent, AccentPair>? accents,
     AccentPair? success,
     AccentPair? warning,
     AccentPair? info,
+    List<Color>? heatScale,
   }) {
     return AppColors(
       accents: accents ?? this.accents,
       success: success ?? this.success,
       warning: warning ?? this.warning,
       info: info ?? this.info,
+      heatScale: heatScale ?? this.heatScale,
     );
   }
 
