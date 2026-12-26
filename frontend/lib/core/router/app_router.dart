@@ -15,6 +15,7 @@ import '../../features/schedules/presentation/schedules_page.dart';
 import '../../features/season_rules/presentation/season_rules_page.dart';
 import '../../features/seasons/presentation/seasons_page.dart';
 import '../../features/teams/presentation/teams_page.dart';
+import '../../features/teams/presentation/team_preferences_page.dart';
 import '../../features/venues/presentation/venues_page.dart';
 import '../../features/schedule_round/presentation/pages/schedule_round_page.dart';
 import '../layout/app_shell.dart';
@@ -72,6 +73,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/teams',
         name: 'teams',
             builder: (context, state) => const TeamsPage(),
+          ),
+
+          GoRoute(
+            path: '/teams/:teamId/preferences',
+            name: 'team-preferences',
+            builder: (context, state) => TeamPreferencesPage(
+              teamId: state.pathParameters['teamId']!,
+              teamName: state.uri.queryParameters['name'],
+            ),
           ),
 
           GoRoute(

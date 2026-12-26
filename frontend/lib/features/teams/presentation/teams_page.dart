@@ -271,6 +271,10 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
                           await _openForm(team: team);
                           break;
 
+                        case 'preferences':
+                          context.go('/teams/${team.id}/preferences?name=${Uri.encodeQueryComponent(team.name)}');
+                          break;
+
                         case 'toggle':
                           final updated = await ref
                               .read(teamsProvider.notifier)
@@ -295,6 +299,16 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
                               Icon(Icons.edit_outlined),
                               SizedBox(width: 8),
                               Text('Editar'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem<String>(
+                          value: 'preferences',
+                          child: Row(
+                            children: [
+                              Icon(Icons.tune),
+                              SizedBox(width: 8),
+                              Text('Preferencias'),
                             ],
                           ),
                         ),
