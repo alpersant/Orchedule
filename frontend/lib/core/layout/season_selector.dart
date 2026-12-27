@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/seasons/domain/season.dart';
+import '../../features/seasons/domain/season_format.dart';
 import 'selected_season.dart';
 
 enum SeasonSelectorStyle { card, icon }
@@ -13,12 +14,7 @@ class SeasonSelector extends ConsumerWidget {
 
   final SeasonSelectorStyle style;
 
-  static String period(Season season) {
-    final days = season.endDate.difference(season.startDate).inDays;
-    final weeks = days <= 0 ? 1 : (days / 7).ceil();
-    return '${dateOnly(season.startDate)} — ${dateOnly(season.endDate)} · '
-        '$weeks ${weeks == 1 ? 'semana' : 'semanas'}';
-  }
+  static String period(Season season) => seasonPeriodLabel(season);
 
   static String statusLabel(SeasonStatus status) => switch (status) {
         SeasonStatus.draft => 'Borrador',

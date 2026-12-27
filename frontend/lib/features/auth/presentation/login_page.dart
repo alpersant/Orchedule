@@ -46,7 +46,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [scheme.primaryContainer, scheme.surface, scheme.tertiaryContainer],
+            colors: [scheme.primaryContainer.withValues(alpha: 0.55), scheme.surface],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -58,6 +58,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Card(
+                  elevation: 3,
+                  shadowColor: Colors.black.withValues(alpha: 0.4),
+                  color: scheme.surfaceContainer,
                   child: Padding(
                     padding: const EdgeInsets.all(28),
                     child: AutofillGroup(
@@ -175,6 +178,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ],
                             const SizedBox(height: 24),
                             FilledButton(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(52),
+                                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                              ),
                               onPressed: _submitting ? null : _submit,
                               child: _submitting
                                   ? const SizedBox(

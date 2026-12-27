@@ -13,6 +13,7 @@ import '../../features/field_weekly_availability/presentation/pages/field_weekly
 import '../../features/schedule_readiness/presentation/pages/round_readiness_page.dart';
 import '../../features/schedules/presentation/schedules_page.dart';
 import '../../features/season_rules/presentation/season_rules_page.dart';
+import '../../features/seasons/presentation/season_detail_page.dart';
 import '../../features/seasons/presentation/seasons_page.dart';
 import '../../features/teams/presentation/teams_page.dart';
 import '../../features/teams/presentation/team_preferences_page.dart';
@@ -101,6 +102,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
 
           GoRoute(
+            path: '/seasons/:seasonId',
+            name: 'season-detail',
+            builder: (context, state) => SeasonDetailPage(seasonId: state.pathParameters['seasonId']!),
+          ),
+
+          GoRoute(
+            path: '/seasons/:seasonId/schedule',
+            name: 'season-schedule',
+            builder: (context, state) => ScheduleRoundPage(seasonId: state.pathParameters['seasonId']!),
+          ),
+
+          GoRoute(
+            path: '/seasons/:seasonId/availability',
+            name: 'season-availability',
+            builder: (context, state) => FieldWeeklyAvailabilityPage(seasonId: state.pathParameters['seasonId']!),
+          ),
+
+          GoRoute(
+            path: '/seasons/:seasonId/readiness',
+            name: 'season-readiness',
+            builder: (context, state) => RoundReadinessPage(seasonId: state.pathParameters['seasonId']!),
+          ),
+
+          GoRoute(
+            path: '/seasons/:seasonId/rules',
+            name: 'season-rules',
+            builder: (context, state) => SeasonRulesPage(seasonId: state.pathParameters['seasonId']!),
+          ),
+
+          GoRoute(
             path: '/schedules',
         name: 'schedules',
             builder: (context, state) => const SchedulesPage(),
@@ -120,37 +151,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
         ],
-      ),
-
-      GoRoute(
-        path: '/seasons/:seasonId/schedule',
-        name: 'season-schedule',
-        builder: (context, state) => ScheduleRoundPage(seasonId: state.pathParameters['seasonId']!),
-      ),
-      GoRoute(
-        path: '/seasons/:seasonId/availability',
-        name: 'season-availability',
-        builder: (context, state) {
-          final seasonId = state.pathParameters['seasonId']!;
-
-          return FieldWeeklyAvailabilityPage(seasonId: seasonId);
-        },
-      ),
-
-      GoRoute(
-        path: '/seasons/:seasonId/readiness',
-        name: 'season-readiness',
-        builder: (context, state) {
-          final seasonId = state.pathParameters['seasonId']!;
-
-          return RoundReadinessPage(seasonId: seasonId);
-        },
-      ),
-
-      GoRoute(
-        path: '/seasons/:seasonId/rules',
-        name: 'season-rules',
-        builder: (context, state) => SeasonRulesPage(seasonId: state.pathParameters['seasonId']!),
       ),
     ],
   );

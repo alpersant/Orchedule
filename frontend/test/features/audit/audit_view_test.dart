@@ -1,3 +1,4 @@
+import 'package:orchedule_app/features/audit/presentation/audit_teams_section.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,8 +61,8 @@ void main() {
     expect(find.text('… y 2 incumplimientos más'), findsOneWidget);
     expect(find.text('Puntuación 62,0 de 100 · 4 partidos'), findsOneWidget);
 
-    final worst = tester.getTopLeft(find.text('Equipo B')).dy;
-    final best = tester.getTopLeft(find.text('Equipo A')).dy;
+    final worst = tester.getTopLeft(find.descendant(of: find.byType(AuditTeamsSection), matching: find.text('Equipo B'))).dy;
+    final best = tester.getTopLeft(find.descendant(of: find.byType(AuditTeamsSection), matching: find.text('Equipo A'))).dy;
     expect(worst, lessThan(best));
   });
 

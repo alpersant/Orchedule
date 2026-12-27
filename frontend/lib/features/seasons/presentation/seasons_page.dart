@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/selected_season.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_list_body.dart';
 import '../../../core/widgets/app_list_card.dart';
@@ -9,6 +10,7 @@ import '../../../core/widgets/app_pager.dart';
 import '../../../core/widgets/app_search_field.dart';
 import '../../../core/widgets/app_status_chip.dart';
 import '../domain/season.dart';
+import '../domain/season_format.dart';
 import 'seasons_controller.dart';
 import 'season_form_dialog.dart';
 import 'season_delete_dialog.dart';
@@ -257,6 +259,11 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
     }
   }
 
+  void _open(Season season) {
+    ref.read(selectedSeasonIdProvider.notifier).state = season.id;
+    context.push('/seasons/${season.id}');
+  }
+
   void _openAvailability(Season season) {
     context.push('/seasons/${season.id}/availability');
   }
@@ -281,7 +288,7 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
       accent: AppAccent.pink,
       icon: Icons.calendar_month,
       title: season.name,
-      subtitle: '${dateOnly(season.startDate)} — ${dateOnly(season.endDate)}',
+      subtitle: seasonRange(season.startDate, season.endDate),
       chips: [
         AppStatusChip(label: statusLabel, icon: statusIcon, tone: statusTone),
         if (season.competitionId == null)
@@ -297,12 +304,15 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
           controller.toggle(season.id);
         }
       },
-      onTap: busy ? null : () => _form(season: season),
+      onTap: busy ? null : () => _open(season),
       trailing: PopupMenuButton<String>(
         enabled: !busy,
         tooltip: 'Acciones de temporada',
         onSelected: (action) {
           switch (action) {
+            case 'open':
+              _open(season);
+              break;
             case 'edit':
               _form(season: season);
               break;
@@ -330,6 +340,7 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
           }
         },
         itemBuilder: (_) => [
+          const PopupMenuItem(value: 'open', child: Text('Abrir temporada')),
           const PopupMenuItem(value: 'edit', child: Text('Editar')),
           const PopupMenuItem(value: 'availability', child: Text('Disponibilidad semanal')),
           const PopupMenuItem(value: 'rules', child: Text('Reglas de la temporada')),
@@ -395,7 +406,11 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
         icon: const Icon(Icons.add),
         label: const Text('Nueva temporada'),
       ),
-      body: Column(
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
         children: [
           if (_showHelp)
             Padding(
@@ -477,7 +492,15 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
                         },
                         child: const Text('Quitar filtro'),
                       ),
-                    DropdownButton<SeasonStatus>(
+                    Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Theme.of(context).colorScheme.outline),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<SeasonStatus>(
                       value: controller.status,
                       hint: const Text('Todos los estados'),
                       onChanged: busy
@@ -494,6 +517,8 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
                         ),
                       )
                           .toList(),
+                        ),
+                      ),
                     ),
                     if (controller.status != null)
                       TextButton(
@@ -503,7 +528,7 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
                           controller.status = null;
                           controller.load(page: 0);
                         },
-                        child: const Text('Todos los estados'),
+                        child: const Text('Quitar filtro'),
                       ),
                   ],
                 ),
@@ -574,6 +599,8 @@ class _SeasonsPageState extends ConsumerState<SeasonsPage> {
             onPage: (page) => controller.load(page: page),
           ),
         ],
+      ),
+        ),
       ),
     );
   }

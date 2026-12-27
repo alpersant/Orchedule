@@ -52,30 +52,30 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static const AppColors light = AppColors(
     accents: {
-      AppAccent.violet: AccentPair(Color(0xFFE0E7FF), Color(0xFF1E1B4B)),
-      AppAccent.teal: AccentPair(Color(0xFFCCFBF1), Color(0xFF042F2E)),
-      AppAccent.orange: AccentPair(Color(0xFFFFEDD5), Color(0xFF431407)),
-      AppAccent.pink: AccentPair(Color(0xFFFCE7F3), Color(0xFF500724)),
-      AppAccent.blue: AccentPair(Color(0xFFDBEAFE), Color(0xFF172554)),
-      AppAccent.green: AccentPair(Color(0xFFDCFCE7), Color(0xFF052E16)),
+      AppAccent.violet: AccentPair(Color(0xFFDBEAFE), Color(0xFF1E3A8A)),
+      AppAccent.teal: AccentPair(Color(0xFFE2E8F0), Color(0xFF0F172A)),
+      AppAccent.orange: AccentPair(Color(0xFFFEF3C7), Color(0xFF78350F)),
+      AppAccent.pink: AccentPair(Color(0xFFDBEAFE), Color(0xFF1E3A8A)),
+      AppAccent.blue: AccentPair(Color(0xFFDBEAFE), Color(0xFF1E3A8A)),
+      AppAccent.green: AccentPair(Color(0xFFDCFCE7), Color(0xFF14532D)),
     },
-    success: AccentPair(Color(0xFFDCFCE7), Color(0xFF052E16)),
-    warning: AccentPair(Color(0xFFFEF3C7), Color(0xFF451A03)),
-    info: AccentPair(Color(0xFFDBEAFE), Color(0xFF172554)),
+    success: AccentPair(Color(0xFFDCFCE7), Color(0xFF14532D)),
+    warning: AccentPair(Color(0xFFFEF3C7), Color(0xFF78350F)),
+    info: AccentPair(Color(0xFFDBEAFE), Color(0xFF1E3A8A)),
     heatScale: _lightHeat,
   );
 
   static const AppColors dark = AppColors(
     accents: {
-      AppAccent.violet: AccentPair(Color(0xFF312E81), Color(0xFFE0E7FF)),
-      AppAccent.teal: AccentPair(Color(0xFF134E4A), Color(0xFFCCFBF1)),
-      AppAccent.orange: AccentPair(Color(0xFF7C2D12), Color(0xFFFFEDD5)),
-      AppAccent.pink: AccentPair(Color(0xFF831843), Color(0xFFFCE7F3)),
+      AppAccent.violet: AccentPair(Color(0xFF1E3A8A), Color(0xFFDBEAFE)),
+      AppAccent.teal: AccentPair(Color(0xFF243352), Color(0xFFE2E8F0)),
+      AppAccent.orange: AccentPair(Color(0xFF4A3410), Color(0xFFFDE68A)),
+      AppAccent.pink: AccentPair(Color(0xFF1E3A8A), Color(0xFFDBEAFE)),
       AppAccent.blue: AccentPair(Color(0xFF1E3A8A), Color(0xFFDBEAFE)),
-      AppAccent.green: AccentPair(Color(0xFF14532D), Color(0xFFDCFCE7)),
+      AppAccent.green: AccentPair(Color(0xFF12361F), Color(0xFF86EFAC)),
     },
-    success: AccentPair(Color(0xFF14532D), Color(0xFFDCFCE7)),
-    warning: AccentPair(Color(0xFF78350F), Color(0xFFFEF3C7)),
+    success: AccentPair(Color(0xFF12361F), Color(0xFF86EFAC)),
+    warning: AccentPair(Color(0xFF4A3410), Color(0xFFFDE68A)),
     info: AccentPair(Color(0xFF1E3A8A), Color(0xFFDBEAFE)),
     heatScale: _darkHeat,
   );
@@ -135,3 +135,4 @@ class AppColors extends ThemeExtension<AppColors> {
     return t < 0.5 ? this : other;
   }
 }
+

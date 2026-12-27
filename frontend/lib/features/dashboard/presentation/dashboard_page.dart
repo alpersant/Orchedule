@@ -119,8 +119,7 @@ class _Hero extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Organiza competiciones justas en pocos pasos: configura, '
-                  'importa tus datos y genera el calendario.',
+                  'Organiza competiciones justas. Continúa donde lo dejaste.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: scheme.onPrimaryContainer,
                       ),
