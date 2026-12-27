@@ -17,7 +17,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = {FieldController.class, FieldWeeklyAvailabilityController.class})
+@RestControllerAdvice(assignableTypes = {FieldController.class, FieldWeeklyAvailabilityController.class,
+        FieldWeekCellsController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class FieldApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(FieldApiExceptionHandler.class);
