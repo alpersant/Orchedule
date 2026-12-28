@@ -164,7 +164,7 @@ class _ScheduleRoundPageState extends ConsumerState<ScheduleRoundPage>{
             ],
             if(tab==2)...[
               if(plan.rounds.isNotEmpty)...[selector(plan,round,busy),const SizedBox(height:20)],
-              WeeklyFieldsPanel(key:ValueKey('${widget.seasonId}-$week'),seasonId:widget.seasonId,week:week,range:planningWeekRange(plan,week),
+              WeeklyFieldsPanel(key:ValueKey('${widget.seasonId}-$week'),seasonId:widget.seasonId,week:week,weekCount:plan.rounds.fold<int>(0,(most,r)=>r.week>most?r.week:most),range:planningWeekRange(plan,week),
                 canManage:plan.canManage,locked:round?.status=='CONFIRMED',onDirty:(v){if(mounted)setState(()=>fieldsDirty=v);},
                 onBusy:(v){if(mounted)setState(()=>fieldsBusy=v);},onSaved:()=>ref.invalidate(_weekAvailability((season:widget.seasonId,week:week))),onBackToCalendar:()=>switchTab(0)),
             ],
