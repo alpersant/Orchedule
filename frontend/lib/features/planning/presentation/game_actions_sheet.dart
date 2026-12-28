@@ -236,12 +236,12 @@ class _AlternativeDialogState extends State<_AlternativeDialog> {
           ),
           DropdownButtonFormField<String>(
             initialValue: time,
-            items: const [
-              DropdownMenuItem(value: '18:00', child: Text('18:00')),
-              DropdownMenuItem(value: '19:00', child: Text('19:00')),
-              DropdownMenuItem(value: '20:00', child: Text('20:00')),
-              DropdownMenuItem(value: '21:00', child: Text('21:00')),
-              DropdownMenuItem(value: '22:00', child: Text('22:00')),
+            items: [
+              for (var hour = 9; hour <= 22; hour++)
+                DropdownMenuItem(
+                  value: '${hour.toString().padLeft(2, '0')}:00',
+                  child: Text('${hour.toString().padLeft(2, '0')}:00'),
+                ),
             ],
             onChanged: (value) => setState(() => time = value ?? time),
             decoration: const InputDecoration(labelText: 'Hora'),

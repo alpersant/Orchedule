@@ -84,13 +84,7 @@ public class SchedulingTeamPreferencesAdapter implements TeamPreferencesPort {
     }
 
     private LocalTime toLocalTime(MatchHour matchHour) {
-        return switch (matchHour) {
-            case H18_00 -> LocalTime.of(18, 0);
-            case H19_00 -> LocalTime.of(19, 0);
-            case H20_00 -> LocalTime.of(20, 0);
-            case H21_00 -> LocalTime.of(21, 0);
-            case H22_00 -> LocalTime.of(22, 0);
-        };
+        return matchHour.toLocalTime();
     }
 
     private SlotPriority toSlotPriority(PreferencePriority priority) {

@@ -34,7 +34,7 @@ const List<String> _weekOrder = [
 ];
 
 /// Hours the team module can store. The competition names them `H18`, the team module `H18_00`.
-const List<String> kMatchHours = ['H18_00', 'H19_00', 'H20_00', 'H21_00', 'H22_00'];
+const List<String> kMatchHours = ['H09_00', 'H10_00', 'H11_00', 'H12_00', 'H13_00', 'H14_00', 'H15_00', 'H16_00', 'H17_00', 'H18_00', 'H19_00', 'H20_00', 'H21_00', 'H22_00'];
 
 String matchHourOf(String competitionHour) =>
     competitionHour.contains('_') ? competitionHour : '${competitionHour}_00';
