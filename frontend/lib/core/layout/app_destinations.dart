@@ -82,6 +82,14 @@ class AppDestination {
       accent: AppAccent.orange,
     ),
     AppDestination(
+      label: 'Bloqueos',
+      icon: Icons.event_busy_outlined,
+      selectedIcon: Icons.event_busy,
+      path: '/blocks',
+      section: AppSection.configure,
+      accent: AppAccent.pink,
+    ),
+    AppDestination(
       label: 'Calendarios',
       icon: Icons.event_note_outlined,
       selectedIcon: Icons.event_note,

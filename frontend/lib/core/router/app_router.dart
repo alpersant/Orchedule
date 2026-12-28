@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../features/availability/domain/availability_block.dart';
+import '../../features/availability/presentation/blocks_page.dart';
 import '../../features/audit/presentation/audit_page.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -129,6 +131,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/seasons/:seasonId/rules',
             name: 'season-rules',
             builder: (context, state) => SeasonRulesPage(seasonId: state.pathParameters['seasonId']!),
+          ),
+
+          GoRoute(
+            path: '/blocks',
+            name: 'blocks',
+            builder: (context, state) => BlocksPage(
+              scope: BlockScope.parse(state.uri.queryParameters['scope']),
+              referenceId: state.uri.queryParameters['ref'],
+              referenceName: state.uri.queryParameters['name'],
+            ),
           ),
 
           GoRoute(

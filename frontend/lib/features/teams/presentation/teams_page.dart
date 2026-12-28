@@ -271,6 +271,10 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
                           await _openForm(team: team);
                           break;
 
+                        case 'blocks':
+                          context.go('/blocks?scope=TEAM&ref=${team.id}&name=${Uri.encodeQueryComponent(team.name)}');
+                          break;
+
                         case 'preferences':
                           context.go('/teams/${team.id}/preferences?name=${Uri.encodeQueryComponent(team.name)}');
                           break;
@@ -299,6 +303,16 @@ class _TeamsPageState extends ConsumerState<TeamsPage> {
                               Icon(Icons.edit_outlined),
                               SizedBox(width: 8),
                               Text('Editar'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem<String>(
+                          value: 'blocks',
+                          child: Row(
+                            children: [
+                              Icon(Icons.event_busy_outlined),
+                              SizedBox(width: 8),
+                              Text('Bloqueos de fechas'),
                             ],
                           ),
                         ),

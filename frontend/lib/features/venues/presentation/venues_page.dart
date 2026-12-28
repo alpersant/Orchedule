@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -216,6 +217,12 @@ class VenuesPage extends ConsumerWidget {
                     tooltip: 'Acciones de la instalación',
                     onSelected: (value) async {
                       switch (value) {
+                        case 'blocks':
+                          final venueId = venue.id;
+                          if (venueId != null) {
+                            context.go('/blocks?scope=VENUE&ref=$venueId&name=${Uri.encodeQueryComponent(venue.name)}');
+                          }
+
                         case 'fields':
                           await _openFields(context, venue);
 
@@ -248,6 +255,16 @@ class VenuesPage extends ConsumerWidget {
                               Icon(Icons.sports_soccer),
                               SizedBox(width: 8),
                               Text('Gestionar campos'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'blocks',
+                          child: Row(
+                            children: [
+                              Icon(Icons.event_busy_outlined),
+                              SizedBox(width: 8),
+                              Text('Bloqueos de fechas'),
                             ],
                           ),
                         ),
