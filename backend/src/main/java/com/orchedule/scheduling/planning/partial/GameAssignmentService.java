@@ -252,12 +252,11 @@ public class GameAssignmentService {
             }
         }
 
-        for (Block block : repo.blocks(at, at.plusSeconds(r.duration() * 60L))) {
-            if (block.scope().equals("TEAM")
-                    && Set.of(g.home(), g.away()).contains(block.reference())) {
-                throw conflict("Un equipo está bloqueado en esa franja.");
-            }
-        }
+        UUID venue = field == null ? null : repo.venues(Set.of(field)).get(field);
+        BlockRules.manualConflict(repo.blocks(at, at.plusSeconds(r.duration() * 60L)), g.home(), g.away(), venue)
+                .ifPresent(message -> {
+                    throw conflict(message);
+                });
 
         var legacy = db.queryForList("""
             SELECT m.* FROM match_game m WHERE m.active AND m.status<>'CANCELLED'
