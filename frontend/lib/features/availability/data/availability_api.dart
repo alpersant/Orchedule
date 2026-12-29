@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../domain/affected_game.dart';
 import '../domain/availability_block.dart';
 
 final availabilityApiProvider = Provider<AvailabilityApi>((ref) => AvailabilityApi(ref.watch(dioProvider)));
@@ -82,6 +83,28 @@ class AvailabilityApi {
     final response = await _dio.patch<Map<String, dynamic>>('$_path/$id/deactivate');
 
     return AvailabilityBlock.fromJson(response.data!);
+  }
+
+  /// Games already placed that fall inside the period, before a block is saved.
+  Future<List<AffectedGame>> impact({
+    required BlockScope scope,
+    required String referenceId,
+    required DateTime startAt,
+    required DateTime endAt,
+  }) async {
+    final response = await _dio.get<List<dynamic>>(
+      '$_path/impact',
+      queryParameters: {
+        'scope': scope.wire,
+        'referenceId': referenceId,
+        'startAt': startAt.toUtc().toIso8601String(),
+        'endAt': endAt.toUtc().toIso8601String(),
+      },
+    );
+
+    return (response.data ?? const [])
+        .map((item) => AffectedGame.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
   }
 
   /// Message for the user. The server answers in English, so the known messages are translated.

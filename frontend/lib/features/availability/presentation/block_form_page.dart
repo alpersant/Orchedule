@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/availability_api.dart';
 import '../domain/availability_block.dart';
+import '../domain/affected_game.dart';
+import 'affected_games_dialog.dart';
 import 'block_draft.dart';
 import 'block_format.dart';
 import 'blocks_controller.dart';
@@ -95,6 +98,28 @@ class _BlockFormPageState extends ConsumerState<BlockFormPage> {
     });
   }
 
+  /// Asks the server which games already placed fall inside the block. Returns true to go on saving.
+  Future<bool> _confirmImpact() async {
+    final List<AffectedGame> games;
+
+    try {
+      games = await ref.read(availabilityApiProvider).impact(
+            scope: _draft.scope,
+            referenceId: _draft.referenceId!,
+            startAt: _draft.start,
+            endAt: _draft.end,
+          );
+    } catch (_) {
+      return mounted ? confirmImpactCheckFailed(context) : false;
+    }
+
+    if (!mounted) {
+      return false;
+    }
+
+    return games.isEmpty || await confirmAffectedGames(context, games);
+  }
+
   Future<void> _save() async {
     _draft.reason = _reason.text;
     final problem = _draft.validate();
@@ -109,10 +134,23 @@ class _BlockFormPageState extends ConsumerState<BlockFormPage> {
       _error = null;
     });
 
+    final active = widget.block?.active ?? true;
+
+    if (active && !await _confirmImpact()) {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
+      return;
+    }
+
+    if (!mounted) {
+      return;
+    }
+
     final error = await ref.read(blocksProvider.notifier).save(
           id: widget.block?.id,
           draft: _draft,
-          active: widget.block?.active ?? true,
+          active: active,
         );
 
     if (!mounted) {
