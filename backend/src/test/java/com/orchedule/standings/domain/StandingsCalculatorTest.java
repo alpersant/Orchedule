@@ -203,4 +203,30 @@ class StandingsCalculatorTest {
         assertThat(row(table, C).points()).isEqualTo(1);
         assertThat(row(table, B).scoreAgainst()).isEqualTo(20);
     }
+
+    @Test
+    void gamesDecideATieThatTheSetsLeaveOpen() {
+        var rules = new ScoringRules(3, 0, 0, false,
+                List.of(TieBreaker.HEAD_TO_HEAD_POINTS, TieBreaker.SCORE_DIFFERENCE, TieBreaker.PART_DIFFERENCE,
+                        TieBreaker.PART_FOR));
+
+        var table = StandingsCalculator.calculate(rules, teams(A, B, C), List.of(
+                new GameResult(A, C, 2, 0, Forfeit.NONE, List.of(new PartScore(6, 0), new PartScore(6, 0))),
+                new GameResult(B, C, 2, 0, Forfeit.NONE, List.of(new PartScore(6, 4), new PartScore(6, 4)))));
+
+        assertThat(order(table)).containsExactly(A, B, C);
+        assertThat(table).noneMatch(Standing::tied);
+    }
+
+    @Test
+    void gamesScoredBreakATieInTheGameDifference() {
+        var rules = new ScoringRules(3, 0, 0, false,
+                List.of(TieBreaker.SCORE_DIFFERENCE, TieBreaker.PART_DIFFERENCE, TieBreaker.PART_FOR));
+
+        var table = StandingsCalculator.calculate(rules, teams(A, B, C), List.of(
+                new GameResult(A, C, 2, 0, Forfeit.NONE, List.of(new PartScore(6, 4), new PartScore(6, 4))),
+                new GameResult(B, C, 2, 0, Forfeit.NONE, List.of(new PartScore(7, 5), new PartScore(7, 5)))));
+
+        assertThat(order(table)).containsExactly(B, A, C);
+    }
 }

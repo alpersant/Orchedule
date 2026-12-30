@@ -19,5 +19,9 @@ public enum TieBreaker {
     /** Higher difference between scored and conceded in the games between the tied teams. */
     HEAD_TO_HEAD_SCORE_DIFFERENCE,
     /** More scored in the games between the tied teams. */
-    HEAD_TO_HEAD_SCORE_FOR
+    HEAD_TO_HEAD_SCORE_FOR,
+    /** Higher difference between the scored and conceded in every set or period (games in racket sports). */
+    PART_DIFFERENCE,
+    /** More scored in every set or period (games in racket sports). */
+    PART_FOR
 }

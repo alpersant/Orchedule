@@ -40,7 +40,7 @@ public class SportProfileController {
             @Min(-100) @Max(100) int lossPoints,
             @Min(-100) @Max(100) Integer forfeitLossPoints,
             boolean allowDraws,
-            @NotNull @Size(max = 6) List<String> tieBreakers) {
+            @NotNull @Size(max = 8) List<String> tieBreakers) {
     }
 
     public record ProfileBody(

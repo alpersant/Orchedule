@@ -34,6 +34,8 @@ public final class StandingsCalculator {
         int scoreFor;
         int scoreAgainst;
         int points;
+        int partFor;
+        int partAgainst;
 
         Stats(Participant participant) {
             this.id = participant.id();
@@ -71,6 +73,12 @@ public final class StandingsCalculator {
             Side side = outcome(result);
             apply(home, result.homeScore(), result.awayScore(), points(result, side, true), side, true);
             apply(away, result.awayScore(), result.homeScore(), points(result, side, false), side, false);
+            for (PartScore part : result.parts()) {
+                home.partFor += part.home();
+                home.partAgainst += part.away();
+                away.partFor += part.away();
+                away.partAgainst += part.home();
+            }
         }
 
         List<Criterion> criteria = new ArrayList<>();
@@ -125,6 +133,8 @@ public final class StandingsCalculator {
             case WINS -> (team, tied) -> team.wins;
             case SCORE_DIFFERENCE -> (team, tied) -> team.scoreFor - team.scoreAgainst;
             case SCORE_FOR -> (team, tied) -> team.scoreFor;
+            case PART_DIFFERENCE -> (team, tied) -> team.partFor - team.partAgainst;
+            case PART_FOR -> (team, tied) -> team.partFor;
             case HEAD_TO_HEAD_POINTS -> (team, tied) -> headToHead(team, tied, Metric.POINTS);
             case HEAD_TO_HEAD_SCORE_DIFFERENCE -> (team, tied) -> headToHead(team, tied, Metric.SCORE_DIFFERENCE);
             case HEAD_TO_HEAD_SCORE_FOR -> (team, tied) -> headToHead(team, tied, Metric.SCORE_FOR);
