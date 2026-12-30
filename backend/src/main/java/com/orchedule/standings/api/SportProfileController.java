@@ -38,8 +38,9 @@ public class SportProfileController {
             @Min(-100) @Max(100) int winPoints,
             @Min(-100) @Max(100) int drawPoints,
             @Min(-100) @Max(100) int lossPoints,
+            @Min(-100) @Max(100) Integer forfeitLossPoints,
             boolean allowDraws,
-            @NotNull @Size(max = 4) List<String> tieBreakers) {
+            @NotNull @Size(max = 6) List<String> tieBreakers) {
     }
 
     public record ProfileBody(
@@ -115,13 +116,16 @@ public class SportProfileController {
                         "Criterio de desempate no válido: " + name);
             }
         }
-        return new ScoringRules(body.winPoints(), body.drawPoints(), body.lossPoints(), body.allowDraws(), breakers);
+        int forfeit = body.forfeitLossPoints() == null ? body.lossPoints() : body.forfeitLossPoints();
+        return new ScoringRules(body.winPoints(), body.drawPoints(), body.lossPoints(), forfeit, body.allowDraws(),
+                breakers);
     }
 
     private static ProfileResponse response(SportProfile profile) {
         ScoringRules rules = profile.rules();
         return new ProfileResponse(profile.id(), profile.name(), profile.preset(), profile.scoreLabel(),
-                new RulesBody(rules.winPoints(), rules.drawPoints(), rules.lossPoints(), rules.allowDraws(),
+                new RulesBody(rules.winPoints(), rules.drawPoints(), rules.lossPoints(), rules.forfeitLossPoints(),
+                        rules.allowDraws(),
                         rules.tieBreakers().stream().map(Enum::name).toList()));
     }
 

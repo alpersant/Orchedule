@@ -154,4 +154,53 @@ class StandingsCalculatorTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("no participa");
     }
+
+    private static Standing row(List<Standing> table, UUID id) {
+        return table.stream().filter(standing -> standing.teamId().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void headToHeadScoreDifferenceComesBeforeTheOverallDifference() {
+        var games = List.of(
+                new GameResult(A, B, 2, 0),
+                new GameResult(B, A, 1, 0),
+                new GameResult(B, C, 6, 0),
+                new GameResult(A, C, 1, 0));
+        var participants = teams(A, B, C);
+
+        var directFirst = StandingsCalculator.calculate(
+                points3(TieBreaker.HEAD_TO_HEAD_POINTS, TieBreaker.HEAD_TO_HEAD_SCORE_DIFFERENCE,
+                        TieBreaker.SCORE_DIFFERENCE, TieBreaker.SCORE_FOR), participants, games);
+        var overallOnly = StandingsCalculator.calculate(
+                points3(TieBreaker.SCORE_DIFFERENCE), participants, games);
+
+        assertThat(order(directFirst)).containsExactly(A, B, C);
+        assertThat(order(overallOnly)).containsExactly(B, A, C);
+    }
+
+    @Test
+    void headToHeadScoredBreaksATieThatTheDifferencesLeaveOpen() {
+        var rules = new ScoringRules(2, 0, 1, false,
+                List.of(TieBreaker.HEAD_TO_HEAD_POINTS, TieBreaker.HEAD_TO_HEAD_SCORE_DIFFERENCE,
+                        TieBreaker.HEAD_TO_HEAD_SCORE_FOR));
+
+        var table = StandingsCalculator.calculate(rules, teams(A, B, C),
+                List.of(new GameResult(A, B, 10, 8), new GameResult(B, C, 9, 7), new GameResult(C, A, 12, 10)));
+
+        assertThat(order(table)).containsExactly(A, C, B);
+        assertThat(table).noneMatch(Standing::tied);
+    }
+
+    @Test
+    void losingByWalkoverCanScoreLessThanLosingAGame() {
+        var rules = new ScoringRules(2, 0, 1, 0, false, List.of());
+
+        var table = StandingsCalculator.calculate(rules, teams(A, B, C),
+                List.of(new GameResult(A, B, 20, 0, Forfeit.HOME_WINS), new GameResult(A, C, 80, 70)));
+
+        assertThat(row(table, A).points()).isEqualTo(4);
+        assertThat(row(table, B).points()).isEqualTo(0);
+        assertThat(row(table, C).points()).isEqualTo(1);
+        assertThat(row(table, B).scoreAgainst()).isEqualTo(20);
+    }
 }

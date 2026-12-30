@@ -18,6 +18,8 @@ public final class StandingsCalculator {
 
     private enum Side { HOME, AWAY, DRAW }
 
+    private enum Metric { POINTS, SCORE_DIFFERENCE, SCORE_FOR }
+
     private interface Criterion {
         int of(Stats team, List<Stats> tied);
     }
@@ -67,8 +69,8 @@ public final class StandingsCalculator {
                 throw new IllegalArgumentException("Hay un resultado de un equipo que no participa.");
             }
             Side side = outcome(result);
-            apply(home, result.homeScore(), result.awayScore(), points(side, true), side, true);
-            apply(away, result.awayScore(), result.homeScore(), points(side, false), side, false);
+            apply(home, result.homeScore(), result.awayScore(), points(result, side, true), side, true);
+            apply(away, result.awayScore(), result.homeScore(), points(result, side, false), side, false);
         }
 
         List<Criterion> criteria = new ArrayList<>();
@@ -123,12 +125,14 @@ public final class StandingsCalculator {
             case WINS -> (team, tied) -> team.wins;
             case SCORE_DIFFERENCE -> (team, tied) -> team.scoreFor - team.scoreAgainst;
             case SCORE_FOR -> (team, tied) -> team.scoreFor;
-            case HEAD_TO_HEAD_POINTS -> this::headToHead;
+            case HEAD_TO_HEAD_POINTS -> (team, tied) -> headToHead(team, tied, Metric.POINTS);
+            case HEAD_TO_HEAD_SCORE_DIFFERENCE -> (team, tied) -> headToHead(team, tied, Metric.SCORE_DIFFERENCE);
+            case HEAD_TO_HEAD_SCORE_FOR -> (team, tied) -> headToHead(team, tied, Metric.SCORE_FOR);
         };
     }
 
-    /** Points of a team in the games played only between the teams of the group. */
-    private int headToHead(Stats team, List<Stats> tied) {
+    /** What a team achieved in the games played only between the teams of the group. */
+    private int headToHead(Stats team, List<Stats> tied, Metric metric) {
         Set<UUID> members = new HashSet<>();
         tied.forEach(member -> members.add(member.id));
 
@@ -137,7 +141,13 @@ public final class StandingsCalculator {
             boolean isHome = result.home().equals(team.id);
             boolean isAway = result.away().equals(team.id);
             if ((isHome || isAway) && members.contains(result.home()) && members.contains(result.away())) {
-                total += points(outcome(result), isHome);
+                int scored = isHome ? result.homeScore() : result.awayScore();
+                int conceded = isHome ? result.awayScore() : result.homeScore();
+                total += switch (metric) {
+                    case POINTS -> points(result, outcome(result), isHome);
+                    case SCORE_DIFFERENCE -> scored - conceded;
+                    case SCORE_FOR -> scored;
+                };
             }
         }
         return total;
@@ -164,12 +174,15 @@ public final class StandingsCalculator {
         return Side.DRAW;
     }
 
-    private int points(Side side, boolean forHome) {
+    private int points(GameResult result, Side side, boolean forHome) {
         if (side == Side.DRAW) {
             return rules.drawPoints();
         }
         boolean won = (side == Side.HOME) == forHome;
-        return won ? rules.winPoints() : rules.lossPoints();
+        if (won) {
+            return rules.winPoints();
+        }
+        return result.forfeit() == Forfeit.NONE ? rules.lossPoints() : rules.forfeitLossPoints();
     }
 
     private static void apply(Stats team, int scored, int conceded, int points, Side side, boolean isHome) {
