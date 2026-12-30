@@ -1,5 +1,6 @@
 package com.orchedule.standings.application;
 
+import com.orchedule.standings.domain.ResultFormat;
 import com.orchedule.standings.domain.ScoringRules;
 import com.orchedule.standings.domain.SportProfile;
 import com.orchedule.standings.domain.SportProfileRepository;
@@ -118,5 +119,16 @@ class SportProfileServiceTest {
         assertThat(updated.scoreLabel()).isEqualTo("Sets");
         verify(repository).update(updated);
         verify(repository, never()).existsByName(any(), isNull());
+    }
+
+    @Test
+    void keepsTheResultFormatOfACustomProfile() {
+        when(repository.existsByName("Mi pádel", null)).thenReturn(false);
+
+        SportProfile created = service.create("Mi pádel", "Sets", RULES, new ResultFormat(true, 3));
+
+        assertThat(created.format().scoreFromParts()).isTrue();
+        assertThat(created.format().partsToWin()).isEqualTo(3);
+        verify(repository).insert(created);
     }
 }

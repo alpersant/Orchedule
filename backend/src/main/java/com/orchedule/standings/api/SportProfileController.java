@@ -1,6 +1,7 @@
 package com.orchedule.standings.api;
 
 import com.orchedule.standings.application.SportProfileService;
+import com.orchedule.standings.domain.ResultFormat;
 import com.orchedule.standings.domain.ScoringRules;
 import com.orchedule.standings.domain.SportProfile;
 import com.orchedule.standings.domain.TieBreaker;
@@ -43,16 +44,21 @@ public class SportProfileController {
             @NotNull @Size(max = 8) List<String> tieBreakers) {
     }
 
+    public record FormatBody(boolean scoreFromParts, @Min(0) @Max(9) int partsToWin) {
+    }
+
     public record ProfileBody(
             @NotBlank @Size(max = 80) String name,
             @Size(max = 30) String scoreLabel,
-            @NotNull @Valid RulesBody rules) {
+            @NotNull @Valid RulesBody rules,
+            @Valid FormatBody format) {
     }
 
     public record AssignBody(@NotNull UUID profileId) {
     }
 
-    public record ProfileResponse(UUID id, String name, boolean preset, String scoreLabel, RulesBody rules) {
+    public record ProfileResponse(UUID id, String name, boolean preset, String scoreLabel, RulesBody rules,
+                                  FormatBody format) {
     }
 
     private final SportProfileService service;
@@ -73,13 +79,13 @@ public class SportProfileController {
 
     @PostMapping("/sport-profiles")
     public ResponseEntity<ProfileResponse> create(@Valid @RequestBody ProfileBody body) {
-        SportProfile created = service.create(body.name(), body.scoreLabel(), rules(body.rules()));
+        SportProfile created = service.create(body.name(), body.scoreLabel(), rules(body.rules()), format(body.format()));
         return ResponseEntity.status(HttpStatus.CREATED).body(response(created));
     }
 
     @PutMapping("/sport-profiles/{id}")
     public ProfileResponse update(@PathVariable UUID id, @Valid @RequestBody ProfileBody body) {
-        return response(service.update(id, body.name(), body.scoreLabel(), rules(body.rules())));
+        return response(service.update(id, body.name(), body.scoreLabel(), rules(body.rules()), format(body.format())));
     }
 
     @DeleteMapping("/sport-profiles/{id}")
@@ -121,12 +127,17 @@ public class SportProfileController {
                 breakers);
     }
 
+    private static ResultFormat format(FormatBody body) {
+        return body == null ? ResultFormat.SINGLE_SCORE : new ResultFormat(body.scoreFromParts(), body.partsToWin());
+    }
+
     private static ProfileResponse response(SportProfile profile) {
         ScoringRules rules = profile.rules();
         return new ProfileResponse(profile.id(), profile.name(), profile.preset(), profile.scoreLabel(),
                 new RulesBody(rules.winPoints(), rules.drawPoints(), rules.lossPoints(), rules.forfeitLossPoints(),
                         rules.allowDraws(),
-                        rules.tieBreakers().stream().map(Enum::name).toList()));
+                        rules.tieBreakers().stream().map(Enum::name).toList()),
+                new FormatBody(profile.format().scoreFromParts(), profile.format().partsToWin()));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

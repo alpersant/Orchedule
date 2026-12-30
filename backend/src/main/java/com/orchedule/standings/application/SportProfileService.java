@@ -1,5 +1,6 @@
 package com.orchedule.standings.application;
 
+import com.orchedule.standings.domain.ResultFormat;
 import com.orchedule.standings.domain.ScoringRules;
 import com.orchedule.standings.domain.SportProfile;
 import com.orchedule.standings.domain.SportProfileRepository;
@@ -41,11 +42,18 @@ public class SportProfileService {
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
     @Transactional
     public SportProfile create(String name, String scoreLabel, ScoringRules rules) {
+        return create(name, scoreLabel, rules, ResultFormat.SINGLE_SCORE);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
+    @Transactional
+    public SportProfile create(String name, String scoreLabel, ScoringRules rules, ResultFormat format) {
         String cleanName = cleanName(name);
         if (repository.existsByName(cleanName, null)) {
             throw conflict("Ya existe un perfil con ese nombre.");
         }
-        SportProfile profile = new SportProfile(UUID.randomUUID(), cleanName, false, cleanLabel(scoreLabel), rules);
+        SportProfile profile = new SportProfile(UUID.randomUUID(), cleanName, false, cleanLabel(scoreLabel), rules,
+                format);
         repository.insert(profile);
         return profile;
     }
@@ -53,6 +61,12 @@ public class SportProfileService {
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
     @Transactional
     public SportProfile update(UUID id, String name, String scoreLabel, ScoringRules rules) {
+        return update(id, name, scoreLabel, rules, ResultFormat.SINGLE_SCORE);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
+    @Transactional
+    public SportProfile update(UUID id, String name, String scoreLabel, ScoringRules rules, ResultFormat format) {
         SportProfile current = find(id);
         if (current.preset()) {
             throw conflict("Los perfiles predefinidos no se pueden modificar. Crea una copia y edítala.");
@@ -61,7 +75,7 @@ public class SportProfileService {
         if (repository.existsByName(cleanName, id)) {
             throw conflict("Ya existe un perfil con ese nombre.");
         }
-        SportProfile updated = new SportProfile(id, cleanName, false, cleanLabel(scoreLabel), rules);
+        SportProfile updated = new SportProfile(id, cleanName, false, cleanLabel(scoreLabel), rules, format);
         repository.update(updated);
         return updated;
     }

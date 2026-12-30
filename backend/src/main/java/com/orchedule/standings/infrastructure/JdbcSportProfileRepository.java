@@ -1,6 +1,7 @@
 package com.orchedule.standings.infrastructure;
 
 import com.orchedule.shared.jdbc.JdbcValues;
+import com.orchedule.standings.domain.ResultFormat;
 import com.orchedule.standings.domain.ScoringRules;
 import com.orchedule.standings.domain.SportProfile;
 import com.orchedule.standings.domain.SportProfileRepository;
@@ -20,7 +21,7 @@ public class JdbcSportProfileRepository implements SportProfileRepository {
 
     private static final String COLUMNS = """
             id, name, preset, score_label, win_points, draw_points, loss_points, forfeit_loss_points, allow_draws,
-            tie_breakers
+            tie_breakers, score_from_parts, parts_to_win
             """;
 
     private final NamedParameterJdbcTemplate db;
@@ -58,8 +59,10 @@ public class JdbcSportProfileRepository implements SportProfileRepository {
         MapSqlParameterSource parameters = values(profile).addValue("now", Timestamp.from(Instant.now()));
         db.update("""
                 INSERT INTO sport_profile(id, name, preset, score_label, win_points, draw_points, loss_points,
-                                          forfeit_loss_points, allow_draws, tie_breakers, created_at, updated_at)
-                VALUES(:id, :name, :preset, :label, :win, :draw, :loss, :forfeit, :draws, :breakers, :now, :now)
+                                          forfeit_loss_points, allow_draws, tie_breakers, score_from_parts, parts_to_win,
+                                          created_at, updated_at)
+                VALUES(:id, :name, :preset, :label, :win, :draw, :loss, :forfeit, :draws, :breakers, :fromParts,
+                       :partsToWin, :now, :now)
                 """, parameters);
     }
 
@@ -68,7 +71,8 @@ public class JdbcSportProfileRepository implements SportProfileRepository {
         MapSqlParameterSource parameters = values(profile).addValue("now", Timestamp.from(Instant.now()));
         db.update("""
                 UPDATE sport_profile SET name=:name, score_label=:label, win_points=:win, draw_points=:draw,
-                       loss_points=:loss, forfeit_loss_points=:forfeit, allow_draws=:draws, tie_breakers=:breakers, updated_at=:now
+                       loss_points=:loss, forfeit_loss_points=:forfeit, allow_draws=:draws, tie_breakers=:breakers, score_from_parts=:fromParts,
+                       parts_to_win=:partsToWin, updated_at=:now
                 WHERE id=:id AND NOT preset
                 """, parameters);
     }
@@ -95,7 +99,7 @@ public class JdbcSportProfileRepository implements SportProfileRepository {
     public Optional<SportProfile> findForCompetition(UUID competitionId) {
         return db.queryForList("""
                 SELECT p.id, p.name, p.preset, p.score_label, p.win_points, p.draw_points, p.loss_points,
-                       p.forfeit_loss_points, p.allow_draws, p.tie_breakers
+                       p.forfeit_loss_points, p.allow_draws, p.tie_breakers, p.score_from_parts, p.parts_to_win
                 FROM competition_sport_profile c JOIN sport_profile p ON p.id=c.profile_id
                 WHERE c.competition_id=:id
                 """, Map.of("id", competitionId)).stream().findFirst().map(JdbcSportProfileRepository::map);
@@ -126,7 +130,9 @@ public class JdbcSportProfileRepository implements SportProfileRepository {
                 .addValue("loss", rules.lossPoints())
                 .addValue("forfeit", rules.forfeitLossPoints())
                 .addValue("draws", rules.allowDraws())
-                .addValue("breakers", TieBreakerCsv.format(rules.tieBreakers()));
+                .addValue("breakers", TieBreakerCsv.format(rules.tieBreakers()))
+                .addValue("fromParts", profile.format().scoreFromParts())
+                .addValue("partsToWin", profile.format().partsToWin());
     }
 
     private static SportProfile map(Map<String, Object> row) {
@@ -138,6 +144,8 @@ public class JdbcSportProfileRepository implements SportProfileRepository {
                 Boolean.TRUE.equals(row.get("allow_draws")),
                 TieBreakerCsv.parse((String) row.get("tie_breakers")));
         return new SportProfile((UUID) row.get("id"), (String) row.get("name"),
-                Boolean.TRUE.equals(row.get("preset")), (String) row.get("score_label"), rules);
+                Boolean.TRUE.equals(row.get("preset")), (String) row.get("score_label"), rules,
+                new ResultFormat(Boolean.TRUE.equals(row.get("score_from_parts")),
+                        JdbcValues.requiredInt(row, "parts_to_win")));
     }
 }
