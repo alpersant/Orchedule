@@ -16,6 +16,7 @@ import '../../features/schedule_readiness/presentation/pages/round_readiness_pag
 import '../../features/schedules/presentation/schedules_page.dart';
 import '../../features/season_rules/presentation/season_rules_page.dart';
 import '../../features/seasons/presentation/season_detail_page.dart';
+import '../../features/standings/presentation/standings_page.dart';
 import '../../features/seasons/presentation/seasons_page.dart';
 import '../../features/teams/presentation/teams_page.dart';
 import '../../features/teams/presentation/team_preferences_page.dart';
@@ -133,6 +134,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => SeasonRulesPage(seasonId: state.pathParameters['seasonId']!),
           ),
 
+          GoRoute(
+            path: '/seasons/:seasonId/standings',
+            name: 'season-standings',
+            builder: (context, state) => StandingsPage(
+              seasonId: state.pathParameters['seasonId']!,
+            ),
+          ),
           GoRoute(
             path: '/blocks',
             name: 'blocks',

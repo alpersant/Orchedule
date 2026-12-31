@@ -443,6 +443,12 @@ class _Shortcuts extends StatelessWidget {
               () => context.push('/seasons/$seasonId/rules'),
             ),
             tile(
+              Icons.leaderboard_outlined,
+              'Clasificación',
+              'Puntos, diferencias y criterios de desempate.',
+              () => context.push('/seasons/$seasonId/standings'),
+            ),
+            tile(
               Icons.fact_check_outlined,
               'Auditoría de equidad',
               'Comprueba que cada equipo ha sido tratado con justicia.',
